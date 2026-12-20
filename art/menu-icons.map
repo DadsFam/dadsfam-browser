@@ -1,0 +1,153 @@
+# Which of our icons stands beside which menu item.
+# icon: what to look for. "#x" is an item's id, "^x" an id that starts with x, "@x" the name of its text, "!x" its command.
+# tools/make_menus.py turns this into css/menus.css. Names that a later engine no longer has are simply never found.
+
+# ---- all menus that get the column for icons ----
+menus: tabContextMenu context_moveTabToGroupPopupMenu context_addTabToGroupPopupMenu moveTabOptionsMenu closeTabOptions
+menus: open-tab-group-context-menu saved-tab-group-context-menu sidebarMenu-popup sidebar-context-menu sidebar-history-menu
+menus: sidebar-history-context-menu sidebar-synced-tabs-context-menu sidebar-opentabs-menu sidebar-opentabs-context-menu
+menus: sidebar-bookmarks-context-menu split-view-menu toolbar-context-menu blockedPopupOptions contentAreaContextMenu
+menus: pictureInPictureToggleContextMenu placesContext pageActionContextMenu customizationPanelItemContextMenu
+menus: customizationPaletteItemContextMenu downloadsContextMenu SyncedTabsSidebarContext SyncedTabsSidebarTabsFilterContext
+menus: unified-extensions-context-menu menu_FilePopup menu_EditPopup menu_viewPopup historyMenuPopup bookmarksMenuPopup
+menus: menu_ProfilesPopup menu_ToolsPopup menu_HelpPopup menuWebDeveloperPopup BMB_bookmarksPopup
+menus: organizeButtonPopup viewMenuPopup fileRestorePopup maintenanceButtonPopup userContext-indicator-menu textbox-contextmenu
+
+# ---- tabs ----
+tab-add: #context_openANewTab #toolbar-context-openANewTab #menu_newNavigatorTab
+tab-groups: #context_moveTabToNewGroup #context_moveSplitViewToNewGroup #context_moveTabToGroup #context_addTabToGroup #context_moveTabToGroupNewGroup #context_addTabToGroupNewGroup #context_moveTabToSavedGroup #context_addTabToSavedGroup #context_ungroupTab #context_ungroupSplitView
+split: #context_moveTabToSplitView #context_separateSplitView #context-openlinkinsplitview @split-view-menuitem-separate-tabs
+swap: #context_reverseSplitView @split-view-menuitem-reverse-tabs #sidebar-reverse-position #context_MovePictureInPictureToggle
+reload: #context_reloadTab #context_reloadSelectedTabs #toolbar-context-reloadSelectedTab #toolbar-context-reloadSelectedTabs #context-reloadimage #context-reloadframe #sync-syncnowitem #syncedTabsRefresh #syncedTabsRefreshFilter
+play: #context_playTab #context_playSelectedTabs #context-media-play @downloads-cmd-resume
+speaker-off: #context_toggleMuteTab #context_toggleMuteSelectedTabs #context-media-mute
+speaker: #context-media-unmute
+pin: #context_pinTab #context_pinSelectedTabs #toolbar-context-pin-to-toolbar
+pin-off: #context_unpinTab #context_unpinSelectedTabs #sidebar-context-menu-unpin-extension
+moon: #context_unloadTab
+tabs: #context_duplicateTab #context_duplicateTabs #context_selectAllTabs #toolbar-context-selectAllTabs ^placesContext_openBookmarkContainer ^placesContext_openBookmarkLinks ^placesContext_openContainer ^placesContext_openLinks #sidebar-bookmarks-context-open-all-bookmarks #sidebar-history-context-open-all-in-tabs #sidebar-synced-tabs-context-open-all-in-tabs #syncedTabsOpenAllInTabs #menu_showAllTabs
+bookmark-add: #context_bookmarkTab #context_bookmarkSelectedTabs #toolbar-context-bookmarkSelectedTab #toolbar-context-bookmarkSelectedTabs #context-bookmarklink #context-bookmarkframe #sidebar-history-context-bookmark-page #sidebar-synced-tabs-context-bookmark-tab #syncedTabsBookmarkSelected #menu_bookmarkThisPage #menu_bookmarkAllTabs ^placesContext_new:bookmark ^placesContext_createBookmark #sidebar-bookmarks-context-add-bookmark
+note: #context_addNote #context_editNote
+move: #context_moveTabOptions
+to-top: #context_moveToStart
+to-bottom: #context_moveToEnd
+window-add: #context_openTabInWindow #context-openlink ^placesContext_open:newwindow #sidebar-history-context-open-in-window #sidebar-synced-tabs-context-open-in-window #sidebar-opentabs-context-open-in-window #sidebar-bookmarks-context-open-in-window #syncedTabsOpenSelectedInWindow #open-tab-group-context-menu_moveToNewWindow #saved-tab-group-context-menu_openInNewWindow #context-openframe #menu_newNavigator
+mini-window: #context_openTabInMiniWindow #context-use-mini-window
+layers: #context_reopenInContainer #context-openlinkinusercontext-menu #context-openlinkincontainertab ^placesContext_open:newcontainertab #sidebar-history-context-menu-container-tab #sidebar-synced-tabs-context-menu-container-tab #sidebar-bookmarks-context-open-in-container-tab #syncedTabsOpenSelectedInContainerTab #menu_newUserContext
+share: #context_shareSelectedTabs #open-tab-group-context-menu_share #contentsharing_sharefolder
+tab-send: #context_sendTabToDevice #context-sendlinktodevice #context-sendpagetodevice
+close: #context_closeTab #sidebar-menu-close #sidebar-context-menu-hide-sidebar #sidebar-opentabs-context-close-tab #sidebar-context-menu-close-remote-tab @split-view-menuitem-close-both-tabs #menu_close #menu_closeWindow
+tab-closed: #context_closeDuplicateTabs #context_closeTabOptions #context_closeOtherTabs
+to-top: #context_closeTabsToTheStart
+to-bottom: #context_closeTabsToTheEnd
+undo: #context_undoCloseTab #toolbar-context-undoCloseTab #historyUndoMenu #historyUndoWindowMenu #historyRestoreLastSession
+shrink: #context_fullscreenExit #toolbar-context-full-screen-exit #context-leave-dom-fullscreen
+window: #open-tab-group-context-menu_moveToThisWindow #saved-tab-group-context-menu_openInThisWindow
+trash: #open-tab-group-context-menu_delete #saved-tab-group-context-menu_delete
+
+# ---- pages, links, pictures, films ----
+external: #context-openlinkincurrent
+tab-add: #context-openlinkintab #context-viewimage #context-viewvideo #context-openframeintab ^placesContext_open:newtab #sidebar-history-context-open-in-tab #sidebar-synced-tabs-context-open-in-tab #sidebar-bookmarks-context-open-in-tab #syncedTabsOpenSelectedInTab
+ghost: #context-openlinkprivate ^placesContext_open:newprivatewindow #sidebar-history-context-open-in-private-window #sidebar-synced-tabs-context-open-in-private-window #sidebar-opentabs-context-open-in-private-window #sidebar-bookmarks-context-open-in-private-window #syncedTabsOpenSelectedInPrivateWindow #context-searchselect-private #menu_newPrivateWindow
+eye: #context-previewlink #context-media-showcontrols #context-reveal-password
+eye-off: #context-media-hidecontrols #context_HidePictureInPictureToggle
+save: #context-savelink #context-saveimage #context-savevideo #context-saveaudio #context-savepage #context-saveframe #context-pdfjs-save-page #menu_savePage
+camera: #context-video-saveimage
+mail: #context-copyemail #context-sendimage #context-sendvideo #context-sendaudio #menu_sendLink
+phone: #context-copyphone
+link: #context-copylink #context-stripOnShareLink #context-copyimage #context-copyvideourl #context-copyaudiourl #context-copy-link-to-highlight #context-copy-clean-link-to-highlight #sidebar-history-context-copy-link #sidebar-synced-tabs-context-copy-link #sidebar-opentabs-context-copy-link #sidebar-bookmarks-context-copy-link #syncedTabsCopySelected @downloads-cmd-copy-download-link
+pause: #context-media-pause @downloads-cmd-pause
+gauge: #context-media-playbackrate
+expand: #context-video-fullscreen #fullScreenItem
+pip: #context-video-pictureinpicture
+text-cursor: #context-imagetext
+info: #context-viewimageinfo #context-viewimagedesc #context-viewframeinfo #menu_pageInfo #troubleShooting #aboutName
+image: #context-copyimage-contents
+search: #context-visual-search #context-searchselect #context-add-engine #menu_find #menu_findAgain #menu_searchHistory #menu_searchBookmarks #menu_searchTabs #BMB_searchBookmarks
+screen: #context-setDesktopBackground
+screenshot: #context-take-screenshot
+key: #fill-login #manage-saved-logins #fill-login-generated-password
+globe: #frame #context-showonlythisframe @downloads-cmd-go-to-download-page
+print: #context-print-selection #context-printframe #menu_print
+highlight: #context-pdfjs-highlight-selection
+bubble-text: #context-pdfjs-comment-selection
+translate: #context-translate-selection
+code: #context-viewsource #context-viewpartialsource-selection #context-viewframesource #menu_pageSource #browserToolsMenu
+accessibility: #context-inspect-a11y
+color-picker: #context-inspect
+book: #spell-dictionaries #spell-add-dictionaries-main #spell-add-dictionaries #menu_readerModeItem
+plus: #spell-add-to-dictionary @user-context-add-container2
+undo: #spell-undo-add-to-dictionary
+
+# ---- text ----
+undo: #context-undo #context-pdfjs-undo #menu_undo !cmd_undo
+redo: #context-redo #context-pdfjs-redo #menu_redo !cmd_redo
+cut: #context-cut #context-pdfjs-cut #context-pdfjs-cut-page #menu_cut !cmd_cut ^placesContext_cut #sidebar-bookmarks-context-cut
+copy: #context-copy #context-pdfjs-copy #context-pdfjs-copy-page #menu_copy !cmd_copy ^placesContext_copy #sidebar-bookmarks-context-copy
+paste: #context-paste #context-pdfjs-paste #menu_paste !cmd_paste ^placesContext_paste #sidebar-bookmarks-context-paste
+paste-in: #context-paste-no-formatting !cmd_pasteNoFormatting
+trash: #context-delete #context-pdfjs-delete #context-pdfjs-delete-page #context-remove-highlight #menu_delete !cmd_delete ^placesContext_delete #sidebar-history-context-delete-page #sidebar-history-context-delete-pages #sidebar-history-context-delete-card #sidebar-bookmarks-context-delete-bookmark @downloads-cmd-delete-file
+check-double: #context-selectall #context-pdfjs-select-all #menu_selectAll !cmd_selectAll
+text-size: #repair-text-encoding #textfieldDirection-swap
+
+# ---- bookmarks and history ----
+external: #placesContext_open #syncedTabsOpenSelected @downloads-cmd-use-system-default
+folder: ^placesContext_showInFolder #sidebar-bookmarks-context-show-in-folder #menu_openFile @downloads-cmd-show-menuitem-2 #bookmarksToolbarFolderMenu #menu_unsortedBookmarks #menu_mobileBookmarks #BMB_unsortedBookmarks #BMB_mobileBookmarks
+pencil: ^placesContext_show_bookmark ^placesContext_show:info ^placesContext_show_folder #sidebar-bookmarks-context-edit-bookmark #menu_editPDF
+tag: ^placesContext_removeTag
+broom: ^placesContext_deleteHost #sidebar-history-context-forget-site #sidebar-history-context-forget-card-site #sanitizeItem #sidebar-history-clear @downloads-cmd-clear-list @downloads-cmd-clear-downloads
+sort: ^placesContext_sortBy #sidebar-bookmarks-context-sort-by-name
+folder-smart: ^placesContext_new:folder #sidebar-bookmarks-context-add-folder
+minus: ^placesContext_new:separator #sidebar-bookmarks-context-add-separator @downloads-cmd-remove-from-history
+bookmarks: ^placesContext_showAllBookmarks #sidebar-switcher-bookmarks #bookmarksShowAll #BMB_bookmarksShowAll #BMB_bookmarksShowAllTop
+bookmark-bar: #BMB_bookmarksToolbar
+sidebar: #BMB_viewBookmarksSidebar #sidebar-context-menu-customize-sidebar #toolbar-context-customize-sidebar #viewSidebarMenuMenu
+history: #sidebar-switcher-history #menu_showAllHistory
+devices: #sidebar-switcher-tabs #syncedTabsManageDevices #sidebar-synced-tabs-context-connect-another-device #sidebar-synced-tabs-context-manage-this-device #sidebar-opentabs-connect-another-device #sync-tabs-menuitem #sync-setup #sync-enable #sync-unverifieditem #sync-reauthitem #helpSwitchDevice
+
+# ---- toolbars, add-ons, downloads ----
+plugin: #toolbar-context-manage-extension #sidebar-context-menu-manage-extension #unified-extensions-context-menu-manage-extension #customizationPanelItemContextMenuManageExtension #pageActionContextMenuManageExtension #menu_openAddons
+trash: #toolbar-context-remove-extension #sidebar-context-menu-remove-extension #unified-extensions-context-menu-remove-extension #customizationPanelItemContextMenuRemoveExtension #pageActionContextMenuRemoveExtension
+flag: #toolbar-context-report-extension #sidebar-context-menu-report-extension #unified-extensions-context-menu-report-extension #customizationPanelItemContextMenuReportExtension #menu_HelpPopup_reportPhishingtoolmenu #menu_HelpPopup_reportPhishingErrortoolmenu #help_reportBrokenSite
+chevrons-right: #toolbar-context-move-to-panel #customizationPanelItemContextMenuPin #customizationPaletteItemContextMenuAddToPanel
+pin-off: #customizationPanelItemContextMenuUnpin
+minus: #toolbar-context-remove-from-toolbar #customizationPanelItemContextMenuRemove
+plus: #customizationPaletteItemContextMenuAddToToolbar
+brush: #toolbar-context-customize @toolbar-context-menu-view-customize-toolbar #menu_customizeToolbars
+columns: #toolbar-context-toggle-vertical-tabs #sidebar-context-menu-enable-vertical-tabs
+up: #unified-extensions-context-menu-move-widget-up
+down: #unified-extensions-context-menu-move-widget-down
+check-circle: @downloads-cmd-unblock #blockedPopupAllowSite
+settings: #blockedPopupEdit #menu_preferences @user-context-manage-containers2
+download: #menu_openDownloads
+gauge: #menu_taskManager
+zoom-in: #viewFullZoomMenu
+brush: #pageStyleMenu
+sliders: #viewToolbarsMenu
+globe: #menu_openLocation
+import: #menu_importFromAnotherBrowser
+power: #menu_FileQuitItem
+person: #menu_newProfile #menu_manageProfiles
+help: #menu_openHelp
+toolbox: #helpSafeMode
+tab-search: #hiddenTabsMenu #menu_openFirefoxView
+
+# ---- the library window ----
+bookmark-add: #newbookmark
+folder-smart: #newfolder
+minus: #newseparator
+undo: #orgUndo
+redo: #orgRedo
+cut: #orgCut
+copy: #orgCopy
+paste: #orgPaste
+trash: #orgDelete
+check-double: #orgSelectAll
+close: #orgClose
+columns: #viewColumns
+sort: #viewSort
+save: #backupBookmarks
+history: #fileRestoreMenu
+folder: #restoreFromFile
+import: #fileImport #browserImport
+export: #fileExport

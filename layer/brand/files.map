@@ -1,0 +1,50 @@
+# Whole files of ours for files of the engine. One per line: file pattern, our file in this folder.
+# The first pattern that fits counts. See src/brand.h.
+*/branding/brand.ftl	brand.ftl
+*/branding/brand.properties	brand.properties
+*/content/branding/aboutDialog.css	branding/aboutDialog.css
+*/content/branding/about-logo.png	branding/about-logo.png
+*/content/branding/about-logo@2x.png	branding/about-logo@2x.png
+*/content/branding/about-logo-private.png	branding/about-logo-private.png
+*/content/branding/about-logo-private@2x.png	branding/about-logo-private@2x.png
+*/content/branding/about-logo.svg	branding/logo.svg
+*/content/branding/about.png	branding/about.png
+*/content/branding/about-wordmark.svg	branding/wordmark.svg
+*/content/branding/firefox-wordmark.svg	branding/wordmark.svg
+*/content/branding/document.ico	branding/document.ico
+*/content/branding/document_pdf.svg	branding/document_pdf.svg
+*/content/branding/icon16.png	branding/icon16.png
+*/content/branding/icon32.png	branding/icon32.png
+*/content/branding/icon48.png	branding/icon48.png
+*/content/branding/icon64.png	branding/icon64.png
+*/content/branding/icon128.png	branding/icon128.png
+*/logos/firefox.svg	branding/logo.svg
+*/logos/firefox-enterprise.svg	branding/logo.svg
+*/content/assets/firefox.svg	branding/logo.svg
+
+# The few icons and drawings that the engine keeps as plain pictures. Made by tools/make_brand.py.
+*/customizableui/empty-overflow-panel.png	branding/png/overflow.png
+*/customizableui/empty-overflow-panel@2x.png	branding/png/overflow@2x.png
+*/customizableui/whimsy.png	branding/png/buddy.png
+*/skin/classic/browser/pageInfo.png	branding/png/pageinfo.png
+*/panic-panel/header.png	branding/png/forget.png
+*/panic-panel/header@2x.png	branding/png/forget@2x.png
+*/panic-panel/icons.png	branding/png/forget-what.png
+*/panic-panel/icons@2x.png	branding/png/forget-what@2x.png
+*/preferences/alwaysAsk.png	branding/png/ask.png
+*/preferences/application.png	branding/png/app.png
+*/preferences/saveFile.png	branding/png/save.png
+*/search-engine-placeholder.png	branding/png/search.png
+*/search-engine-placeholder@2x.png	branding/png/search@2x.png
+*/dirListing/folder.png	branding/png/folder32.png
+*/dirListing/up.png	branding/png/up32.png
+*/contentaccessible/html/folder.png	branding/png/folder16.png
+contentaccessible/html/folder.png	branding/png/folder16.png
+contentaccessible/media/error.png	branding/png/broken.png
+*/global/icons/Authentication.png	branding/png/key40.png
+*/global/icons/warning-large.png	branding/png/warning48.png
+*/global/icons/Portrait.png	branding/png/portrait.png
+*/global/icons/Landscape.png	branding/png/landscape.png
+*/notification-icons/camera.png	branding/png/camera32.png
+*/notification-icons/microphone.png	branding/png/mic32.png
+*/notification-icons/screen.png	branding/png/screen32.png

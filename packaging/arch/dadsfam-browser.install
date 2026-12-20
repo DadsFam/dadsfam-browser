@@ -1,0 +1,25 @@
+post_install() {
+  systemctl daemon-reload >/dev/null 2>&1 || :
+  systemctl reset-failed dadsfam-browser-update.service >/dev/null 2>&1 || :
+  systemctl enable dadsfam-browser-update.timer >/dev/null 2>&1 || :
+  systemctl start dadsfam-browser-update.timer >/dev/null 2>&1 || :
+  systemctl start --no-block dadsfam-browser-update.service >/dev/null 2>&1 || :
+}
+post_upgrade() {
+  systemctl daemon-reload >/dev/null 2>&1 || :
+  # an update that is running now started with the old version: let the new one do it
+  systemctl stop dadsfam-browser-update.service >/dev/null 2>&1 || :
+  if [ -e /opt/dadsfam-browser/engine ] || [ -e /opt/dadsfam-browser/engine.old ]; then
+    /usr/libexec/dadsfam-browser/update-engine --relayer >/dev/null 2>&1 || :
+  fi
+  post_install
+}
+pre_remove() {
+  systemctl disable --now dadsfam-browser-update.timer >/dev/null 2>&1 || :
+  systemctl stop dadsfam-browser-update.service >/dev/null 2>&1 || :
+}
+post_remove() {
+  systemctl daemon-reload >/dev/null 2>&1 || :
+  # the engine is downloaded, so no package owns it. People's own profiles stay where they are.
+  if [ -d /opt/dadsfam-browser ]; then rm -rf --one-file-system /opt/dadsfam-browser; fi
+}

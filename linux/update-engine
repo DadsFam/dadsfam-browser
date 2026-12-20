@@ -1,0 +1,361 @@
+#!/bin/bash
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+#
+# DadsFam Browser engine updater (runs as root from dadsfam-browser-update.service).
+#
+#   update-engine            get the newest engine from Mozilla if there is one
+#   update-engine --force    get the current one again
+#   update-engine --relayer  only put this version's DadsFam layer on the engine that is here (no internet needed)
+#
+# What it promises:
+#   - an engine is only used after Mozilla's signature (pinned release key) and the SHA-512 checksum are right;
+#   - every engine is started once, by a throwaway user without internet, before anybody gets it;
+#   - if our own layer is what stops it, the engine goes in with less of our layer. A security update never waits for us;
+#   - each engine has a folder of its own and "engine" points to the one in use, so an open browser is never disturbed
+#     and there is no moment without an engine.
+set -Eeuo pipefail
+# Started from the browser's first window with a password: let the service do it, inside its sandbox.
+if [ -n "${PKEXEC_UID:-}" ] && [ "$#" = 0 ] && [ -d /run/systemd/system ]; then
+  /usr/bin/systemctl reset-failed dadsfam-browser-update.service 2>/dev/null || true
+  exec /usr/bin/systemctl start dadsfam-browser-update.service
+fi
+umask 022
+export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+PREFIX="${DFB_PREFIX:-/opt/dadsfam-browser}"
+LAYER="${DFB_LAYER:-/usr/share/dadsfam-browser/engine-layer}"
+TOOL="${DFB_TOOL:-/usr/libexec/dadsfam-browser/dfb-engine}"
+CHECK="${DFB_CHECK:-}"                       # tests only: "none", or a program to start instead of the check service
+ENGINE="$PREFIX/engine"                      # points to the engine in use
+ENGINES="$PREFIX/engines"
+STORE="$PREFIX/download"
+NEW="$ENGINES/.new"
+RAW="$ENGINES/.unpacked"
+LOCALE="en-GB"
+ARCH="linux-x86_64"
+BASE="${DFB_RELEASES:-https://archive.mozilla.org/pub/firefox/releases}"
+VERSIONS_URL="${DFB_VERSIONS:-https://product-details.mozilla.org/1.0/firefox_versions.json}"
+# Mozilla Software Releases <release@mozilla.com> primary key fingerprint.
+PIN="14F26682D0916CDD81E37B6D61B7B526D98F0353"
+
+percent=0 trouble="" plain="" work=""
+log() { echo "dadsfam-browser: $*"; }
+die() { echo "dadsfam-browser: ERROR: $*" >&2; trouble="${plain:-$*}"; exit 1; }
+version_of() { sed -n 's/^Version=//p' "$1/application.ini" 2>/dev/null | head -1 || true; }
+note_of() { sed -n "s/^$2=//p" "$1/dadsfam-layer" 2>/dev/null | head -1 || true; }
+
+# One small file that the launcher and the browser itself read to say how things stand. Never anything private in it.
+status() {   # state, step, message
+  printf 'state=%s\nstep=%s\npercent=%s\nengine=%s\nlayer=%s\nlevel=%s\nwhen=%s\nmessage=%s\n' \
+    "$1" "$2" "$percent" "$(version_of "$ENGINE")" "$(note_of "$ENGINE" version)" "$(note_of "$ENGINE" level)" "$(date +%s)" "${3:-}" \
+    > "$PREFIX/.status" 2>/dev/null && mv -f "$PREFIX/.status" "$PREFIX/status" || true
+}
+
+finish() {
+  local code=$?
+  if [ -n "$work" ]; then rm -rf "${work:?}"; fi
+  rm -rf "${NEW:?}" "${RAW:?}"
+  if [ "$code" != 0 ]; then status problem "" "${trouble:-Something went wrong. It is tried again later.}"; fi
+}
+
+[ "$(uname -m)" = "x86_64" ] || die "only 64-bit PCs (x86_64) are supported"
+mkdir -p "$PREFIX"
+exec 9>"$PREFIX/.update.lock"
+if [ "${1:-}" = "--relayer" ]; then patience=60; else patience=600; fi
+flock -w "$patience" 9 || die "another update is still running"
+trap finish EXIT
+mkdir -p "$ENGINES"
+OURS="$(cat "$LAYER/VERSION" 2>/dev/null || echo unknown)"
+
+# ==================================================== our layer ====================================================
+
+# Takes out everything that this or an older DadsFam layer ever put into an engine folder.
+undress() {
+  rm -rf "${1:?}/dadsfam" "${1:?}/dadsfam-start" "${1:?}/dadsfam-start.new"
+  rm -f "${1:?}/dadsfam.cfg" "${1:?}/defaults/pref/autoconfig.js" "${1:?}/distribution/policies.json" \
+        "${1:?}/distribution/distribution.ini" "${1:?}/dadsfam-layer"
+}
+
+# Makes $NEW out of the engine folder $1. Files are shared with it, not copied, so this takes no space.
+#   full     everything
+#   nobrand  our window and pages on the engine's own names and icons
+#   plain    the engine's own window, with our settings
+#   bare     only the protection rules (uBlock, Shield DNS, no reports)
+build() {
+  local level="$2" s
+  rm -rf "${NEW:?}"
+  cp -al "$1" "$NEW" || return 1
+  undress "$NEW"
+  install -D -m 0644 "$LAYER/policies.json" "$NEW/distribution/policies.json" || return 1
+  if [ "$level" != bare ]; then
+    install -D -m 0644 "$LAYER/autoconfig.js" "$NEW/defaults/pref/autoconfig.js" &&
+      install -m 0644 "$LAYER/dadsfam.cfg" "$NEW/dadsfam.cfg" &&
+      install -m 0644 "$LAYER/distribution.ini" "$NEW/distribution/distribution.ini" &&
+      cp -r "$LAYER/dadsfam" "$NEW/dadsfam" || return 1
+    for s in 16 32 48 64 128; do
+      [ ! -f "$LAYER/icons/default$s.png" ] ||
+        install -D -m 0644 "$LAYER/icons/default$s.png" "$NEW/browser/chrome/icons/default/default$s.png" || return 1
+    done
+  fi
+  [ "$level" != plain ] || rm -rf "${NEW:?}/dadsfam/ui"
+  if [ "$level" = full ]; then "$TOOL" brand "$NEW" "$LAYER/brand" || return 1; fi
+  printf 'version=%s\nlevel=%s\nfrom=%s\nchecked=no\n' "$OURS" "$level" "$3" > "$NEW/dadsfam-layer"
+  chmod -R go-w "$NEW"
+}
+
+# Starts an engine once, as a throwaway user without internet. 0 = it works, 1 = it doesn't, 2 = can't be tried here.
+try_engine() {   # a folder in $ENGINES
+  local unit code=0
+  [ "$CHECK" != none ] || return 2
+  if [ -n "$CHECK" ]; then "$CHECK" "$1" || code=$?; return "$code"; fi
+  [ -d /run/systemd/system ] && command -v systemctl >/dev/null || return 2
+  unit="dadsfam-browser-check@$(systemd-escape -- "$(basename "$1")").service"
+  systemctl start "$unit" 2>/dev/null || code=$?
+  if [ "$code" != 0 ]; then
+    # Only the check itself may say no. If systemd couldn't even set it up, that says nothing about the engine.
+    case "$(systemctl show -p Result --value "$unit" 2>/dev/null) $(systemctl show -p ExecMainStatus --value "$unit" 2>/dev/null)" in
+      "exit-code 1"|timeout*|signal*|core-dump*) code=1;;
+      *) code=2; log "warning: the start check couldn't be run";;
+    esac
+    systemctl reset-failed "$unit" 2>/dev/null || true
+  fi
+  return "$code"
+}
+
+# Puts our layer on the engine in $1, as much of it as works on this computer, and takes it into use.
+dress_and_swap() {   # engine folder, where it came from
+  local level answer chosen="" checked=no v name tries=0
+  v="$(version_of "$1")"
+  percent=90; status working checking
+  for level in full nobrand plain bare; do
+    if ! build "$1" "$level" "$2"; then log "warning: the layer ($level) couldn't be put on engine $v"; continue; fi
+    answer=0; try_engine "$NEW" || answer=$?
+    if [ "$answer" = 1 ] && [ "$level" = full ]; then    # once more: a hiccup shouldn't cost anybody our window
+      answer=0; try_engine "$NEW" || answer=$?
+    fi
+    if [ "$answer" = 0 ]; then chosen="$level"; checked=yes; break; fi
+    if [ "$answer" = 2 ]; then chosen="$level"; break; fi
+    log "warning: engine $v didn't pass its start check with the layer ($level)"
+  done
+  # The engine itself works. Was the computer only too busy at first? Then all of the layer gets in after all.
+  if [ "$checked" = yes ] && [ "$chosen" != full ] && build "$1" full "$2"; then
+    if try_engine "$NEW"; then chosen=full; else build "$1" "$chosen" "$2" || die "the new engine couldn't be put together"; fi
+  fi
+  if [ -z "$chosen" ]; then
+    # Not even the untouched engine answered. Is it this engine, or can't this computer do the check at all?
+    answer=1
+    if [ -x "$ENGINE/firefox" ]; then
+      rm -rf "${NEW:?}"
+      cp -al "$(readlink -f "$ENGINE")" "$NEW"
+      answer=0; try_engine "$NEW" || answer=$?
+    fi
+    if [ "$answer" = 0 ]; then
+      plain="Engine $v doesn't start on this computer, so the one you have stays for now."
+      die "engine $v doesn't start here, the one in use does: keeping it"
+    fi
+    log "warning: the start check says no to every engine on this computer, so it is left out"
+    for level in full nobrand plain bare; do if build "$1" "$level" "$2"; then chosen="$level"; break; fi; done
+    [ -n "$chosen" ] || die "the new engine couldn't be put together"
+  fi
+  if [ "$chosen" != full ]; then
+    tries=1
+    if [ "$v $OURS" = "$(version_of "$ENGINE") $(note_of "$ENGINE" version)" ]; then tries=$(($(note_of "$ENGINE" tries) + 1)); fi
+  fi
+  sed -i "s/^checked=.*/checked=$checked\ntries=$tries/" "$NEW/dadsfam-layer"
+  percent=98; status working finishing
+  name="$v-$(date +%Y%m%d-%H%M%S)"
+  mv "$NEW" "$ENGINES/$name"
+  if command -v restorecon >/dev/null; then restorecon -R "$ENGINES/$name" 2>/dev/null || true; fi
+  sync -f "$ENGINES/$name" 2>/dev/null || true
+  ln -sfn "engines/$name" "$PREFIX/.engine-next"
+  if [ -L "$ENGINE" ] || [ ! -e "$ENGINE" ]; then
+    mv -Tf "$PREFIX/.engine-next" "$ENGINE"
+  else                                       # version 1 kept the engine itself in this place
+    "$TOOL" exchange "$PREFIX/.engine-next" "$ENGINE" || die "the new engine couldn't be put in place"
+    rm -rf "${PREFIX:?}/.engine-next"
+  fi
+  log "engine $v is in use now (layer $OURS, $chosen, start check: $checked)"
+}
+
+# Less than our whole layer is in use. Perhaps it was only a bad moment, so there are two more chances, each on another day.
+another_chance() {
+  local level tries
+  level="$(note_of "$ENGINE" level)" tries="$(note_of "$ENGINE" tries)"
+  [ -n "$level" ] && [ "$level" != full ] && [ "${tries:-1}" -lt 3 ] && [ -n "$(find "$ENGINE/dadsfam-layer" -mmin +1200)" ]
+}
+
+# Engines that no longer are in use go away. One that somebody still has open stays until they close it.
+tidy() {
+  local keep dir first f busy
+  keep="$(readlink -f "$ENGINE" 2>/dev/null || true)"
+  rm -rf "${PREFIX:?}/engine.old" "${PREFIX:?}/engine.new" "${PREFIX:?}/.download" "${PREFIX:?}/engine.aside"
+  for dir in "$ENGINES"/*/; do
+    dir="${dir%/}"
+    [ -d "$dir" ] && [ "$(readlink -f "$dir")" != "$keep" ] || continue
+    busy=""
+    for f in /proc/[0-9]*/cmdline; do
+      first=""
+      { IFS= read -r -d '' first < "$f"; } 2>/dev/null || true
+      if [[ "$first" == "$dir"/* ]]; then busy=yes; break; fi
+    done
+    if [ -z "$busy" ]; then rm -rf "${dir:?}"; fi
+  done
+}
+
+# An update that was cut off at the worst moment (version 1 had such a moment) may have left the engine under another name.
+heal() {
+  local dir best=""
+  [ ! -x "$ENGINE/firefox" ] || return 0
+  if [ -x "$PREFIX/engine.old/firefox" ]; then
+    rm -rf "${ENGINE:?}"
+    mv "$PREFIX/engine.old" "$ENGINE"
+  else
+    for dir in "$ENGINES"/*/; do if [ -x "${dir}firefox" ]; then best="${dir%/}"; fi; done
+    if [ -n "$best" ]; then ln -sfn "engines/$(basename "$best")" "$PREFIX/.engine-next" && mv -Tf "$PREFIX/.engine-next" "$ENGINE"; fi
+  fi
+  if [ -x "$ENGINE/firefox" ]; then log "an earlier update was cut off: engine $(version_of "$ENGINE") is back in its place"; fi
+}
+
+# ==================================================== getting an engine ====================================================
+
+fetch() { curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 5 --connect-timeout 20 --max-time 300 -o "$2" "$1"; }
+
+# A big file. Goes on where an earlier try stopped, also one from yesterday.
+fetch_big() {
+  local url="$1" to="$2" total="$3" part="$2.part" try size job
+  for try in 1 2 3 4 5 6; do
+    size="$(stat -c %s "$part" 2>/dev/null || echo 0)"
+    if [ "$total" -gt 0 ] && [ "$size" = "$total" ]; then mv -f "$part" "$to"; return 0; fi
+    if [ "$total" -gt 0 ] && [ "$size" -gt "$total" ]; then rm -f "${part:?}"; fi
+    curl -fsSL --proto '=https' --tlsv1.2 --connect-timeout 20 --speed-limit 500 --speed-time 60 -C - -o "$part" "$url" &
+    job=$!
+    while kill -0 "$job" 2>/dev/null; do
+      size="$(stat -c %s "$part" 2>/dev/null || echo 0)"
+      if [ "$total" -gt 0 ]; then percent=$((size * 85 / total)); fi
+      status working downloading
+      sleep 1
+    done
+    if wait "$job"; then mv -f "$part" "$to"; return 0; fi
+    if [ "$try" = 4 ]; then rm -f "${part:?}"; fi      # the server may not want to go on with this part: start again
+    sleep $((try * 3))
+  done
+  return 1
+}
+
+# 1. Mozilla's signature over the checksum list, made with the pinned release key.
+check_signature() {   # the folder with KEY, SHA512SUMS and SHA512SUMS.asc
+  local answer primary
+  export GNUPGHOME="$work/gnupg"
+  rm -rf "${work:?}/gnupg"; mkdir -m 0700 "$GNUPGHOME"
+  gpg --batch --quiet --import "$1/KEY" 2>/dev/null || return 1
+  answer="$(gpg --batch --status-fd 1 --verify "$1/SHA512SUMS.asc" "$1/SHA512SUMS" 2>/dev/null || true)"
+  primary="$(printf '%s\n' "$answer" | awk '$2=="VALIDSIG"{print $NF}' | head -1)"
+  [ "$primary" = "$PIN" ] && printf '%s\n' "$answer" | grep -q '^\[GNUPG:\] GOODSIG '
+}
+# 2. The archive is the one in that list.
+check_sum() {
+  local want got
+  want="$(awk -v f="$ARCH/$LOCALE/firefox-$1.tar.xz" '$2==f {print $1}' "$STORE/SHA512SUMS")"
+  [[ "$want" =~ ^[0-9a-f]{128}$ ]] || { log "the engine isn't in Mozilla's signed list"; return 1; }
+  got="$(sha512sum "$STORE/firefox-$1.tar.xz" | awk '{print $1}')"
+  [ "$got" = "$want" ]
+}
+# The archive that was kept from the last update: still complete, and still Mozilla's?
+kept_archive_ok() {
+  [ -f "$STORE/firefox-$1.tar.xz" ] && [ -f "$STORE/SHA512SUMS" ] && [ -f "$STORE/SHA512SUMS.asc" ] && [ -f "$STORE/KEY" ] &&
+    check_signature "$STORE" && check_sum "$1"
+}
+# 3. Unpack. Our own tool does it: files and folders only, nothing outside its folder, and it works inside this service's
+#    sandbox (newer versions of tar don't).
+unpack() {
+  rm -rf "${RAW:?}"; mkdir "$RAW"
+  xz -dc "$STORE/firefox-$1.tar.xz" | "$TOOL" untar "$RAW" || return 1
+  [ -x "$RAW/firefox/firefox" ] && [ "$(version_of "$RAW/firefox")" = "$1" ]
+}
+
+room() { df -Pk "$PREFIX" | awk 'NR==2 {print int($4/1024)}'; }
+
+# This version's layer on the engine that is here: from Mozilla's own archive if it was kept, or else on top of it.
+relayer() {
+  local from=older
+  percent=88; status working checking
+  if kept_archive_ok "$CUR" && unpack "$CUR"; then dress_and_swap "$RAW/firefox" mozilla; return; fi
+  # (changing it twice with the same layer does nothing new, so that still counts as straight from Mozilla)
+  if [ "$(note_of "$ENGINE" from)" = mozilla ] && [ "$(note_of "$ENGINE" version)" = "$OURS" ]; then from=mozilla; fi
+  dress_and_swap "$(readlink -f "$ENGINE")" "$from"
+}
+
+all_good() { tidy; percent=100; status ok ""; log "$1"; exit 0; }
+
+work="$(mktemp -d "$PREFIX/.work.XXXXXX")"
+heal
+CUR="$(version_of "$ENGINE")"
+
+if [ "${1:-}" = "--relayer" ]; then
+  [ -x "$ENGINE/firefox" ] || exit 0
+  relayer
+  all_good "layer $OURS is on engine $CUR"
+fi
+
+status working looking
+plain="Mozilla can't be reached. Is the internet on? It is tried again by itself."
+fetch "$VERSIONS_URL" "$work/versions.json" || die "can't reach Mozilla (no internet?)"
+V="$(grep -o '"LATEST_FIREFOX_VERSION"[[:space:]]*:[[:space:]]*"[^"]*"' "$work/versions.json" | sed 's/.*"\([^"]*\)"$/\1/' || true)"
+[[ "$V" =~ ^[0-9]{2,4}\.[0-9]{1,3}(\.[0-9]{1,3})?$ ]] || die "unexpected version answer from Mozilla: '$V'"
+plain=""
+
+if [ -n "$CUR" ] && [ -x "$ENGINE/firefox" ] && [ "${1:-}" != "--force" ]; then
+  if [ "$CUR" = "$V" ]; then
+    # The same engine. Only one that an older layer has changed is worth fetching again, once.
+    if [ "$(note_of "$ENGINE" from)" = mozilla ]; then
+      if [ "$(note_of "$ENGINE" version)" != "$OURS" ] || another_chance; then relayer; fi
+      all_good "engine $CUR is the newest"
+    fi
+  elif [ "$(printf '%s\n%s\n' "$CUR" "$V" | sort -V | tail -1)" = "$CUR" ]; then
+    all_good "engine $CUR is newer than Mozilla's listed $V, keeping it"
+  fi
+fi
+
+TB="firefox-$V.tar.xz"
+mkdir -p "$STORE"
+find "${STORE:?}" -mindepth 1 -maxdepth 1 -name 'firefox-*' ! -name "$TB" ! -name "$TB.part" -delete
+tidy
+
+log "downloading engine $V from Mozilla"
+status working downloading
+later="The new engine couldn't be downloaded. It is tried again by itself."
+plain="$later"
+for f in SHA512SUMS SHA512SUMS.asc KEY; do fetch "$BASE/$V/$f" "$work/$f" || die "can't download $f"; done
+plain="What came from Mozilla's server isn't signed by Mozilla, so it wasn't used. Nothing was changed."
+check_signature "$work" || die "Mozilla signature check FAILED, nothing was changed"
+for f in SHA512SUMS SHA512SUMS.asc KEY; do mv -f "$work/$f" "$STORE/$f"; done
+plain="$later"
+
+if [ ! -f "$STORE/$TB" ] || ! check_sum "$V"; then
+  rm -f "${STORE:?}/${TB:?}"
+  total="$(curl -fsSLI --proto '=https' --tlsv1.2 --retry 3 --connect-timeout 20 --max-time 60 "$BASE/$V/$ARCH/$LOCALE/$TB" | tr -d '\r' | awk 'tolower($1)=="content-length:"{n=$2} END{print n+0}')" || total=0
+  # room for the archive, the unpacked engine (about four times as big) and some air
+  need=$(( (total > 0 ? total / 1048576 : 90) * 5 + 200 ))
+  if [ "$(room)" -lt "$need" ]; then
+    plain="There isn't enough free space for the new engine: it needs about $need MB on the disk that holds $PREFIX."
+    die "not enough disk space: $(room) MB free, $need MB needed"
+  fi
+  fetch_big "$BASE/$V/$ARCH/$LOCALE/$TB" "$STORE/$TB" "$total" || die "can't download $TB"
+  if ! check_sum "$V"; then
+    rm -f "${STORE:?}/${TB:?}"
+    plain="The download was damaged, so it wasn't used. It is tried again by itself."
+    die "download checksum FAILED, nothing was changed"
+  fi
+fi
+log "signature and checksum OK"
+
+percent=86; status working unpacking
+plain="The new engine couldn't be unpacked. It is tried again by itself."
+unpack "$V" || { rm -f "${STORE:?}/${TB:?}"; die "unpacked engine is incomplete or has the wrong version"; }
+plain=""
+dress_and_swap "$RAW/firefox" mozilla
+rm -rf "${RAW:?}"
+# The archive stays, so that a new DadsFam version can start from it without a download. Not on a full disk.
+if [ "$(room)" -lt 1500 ]; then rm -f "${STORE:?}/${TB:?}"; fi
+all_good "engine updated ${CUR:-none} -> $V"

@@ -1,0 +1,169 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+ * distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* The browser's other windows: bookmarks and history library, page information, questions, certificates, printing...
+ * Most of them are old and take the look of the computer's own buttons. Here they get ours. */
+
+@namespace xul url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
+@namespace html url("http://www.w3.org/1999/xhtml");
+
+@media not (forced-colors) {
+
+/* ==================================================== lists ==================================================== */
+
+xul|tree {
+  appearance: none !important;
+  border: 1px solid var(--df-line) !important;
+  border-radius: 14px !important;
+  background-color: var(--df-card) !important;
+  color: var(--df-text) !important;
+  overflow: clip !important;
+}
+xul|treechildren::-moz-tree-row { min-height: 32px !important; margin-inline: 6px !important; border: 0 solid transparent !important; border-radius: 10px !important; background-color: transparent !important; }
+xul|treechildren::-moz-tree-row(hover) { background-color: var(--df-hover) !important; }
+xul|treechildren::-moz-tree-row(selected) { background-color: var(--df-accent-soft) !important; }
+xul|treechildren::-moz-tree-row(selected, focus) { background-color: var(--df-accent) !important; }
+xul|treechildren::-moz-tree-row(current, focus) { outline: none !important; }
+xul|treechildren::-moz-tree-cell-text(selected), xul|treechildren::-moz-tree-image(selected), xul|treechildren::-moz-tree-twisty(selected) { color: var(--df-text) !important; fill: currentColor !important; }
+xul|treechildren::-moz-tree-cell-text(selected, focus), xul|treechildren::-moz-tree-image(selected, focus), xul|treechildren::-moz-tree-twisty(selected, focus) { color: var(--df-on-accent) !important; fill: currentColor !important; }
+xul|treechildren::-moz-tree-separator { border-top: 1px solid var(--df-line-strong) !important; }
+xul|treechildren::-moz-tree-drop-feedback { background-color: var(--df-accent) !important; }
+:is(xul|treecol, .tree-columnpicker-button) {
+  appearance: none !important;
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: inset 0 -1px var(--df-line) !important;
+  color: var(--df-muted) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+:is(xul|treecol, .tree-columnpicker-button):hover { background-color: var(--df-hover) !important; color: var(--df-text) !important; }
+
+/* The lists beside the page: one calm card from top to bottom, and no empty heading above the list. */
+:root.sidebar-panel { background-color: var(--df-card) !important; }
+:root.sidebar-panel > * { background-color: transparent !important; }
+.sidebar-panel xul|tree.sidebar-placesTree { border: none !important; border-radius: 0 !important; background: none !important; }
+xul|treecol[hideheader="true"] { min-height: 0 !important; height: 0 !important; padding: 0 !important; box-shadow: none !important; }
+
+/* ==================================================== any other window ==================================================== */
+
+xul|window:root, xul|dialog:root {
+  appearance: none !important;
+  background-color: var(--df-window) !important;
+  color: var(--df-text) !important;
+}
+
+/* the buttons of a question, and the ordinary ones in these windows */
+xul|button[dlgtype], xul|window:root xul|button:not(.ghost-button, .expander-up, .expander-down), :is(xul|window:root, xul|dialog) xul|menulist {
+  appearance: none !important;
+  min-height: 36px !important;
+  min-width: 84px;
+  margin: 4px !important;
+  padding: 4px 18px !important;
+  border: 1px solid transparent !important;
+  border-radius: 18px !important;
+  background: light-dark(#dfe8f8, #22335e) !important;
+  color: var(--df-text) !important;
+  font-weight: 600 !important;
+}
+xul|button[dlgtype] > .button-box, xul|window:root xul|button > .button-box { appearance: none !important; border: 0 !important; padding: 0 !important; }
+:is(xul|button[dlgtype], xul|window:root xul|button:not(.ghost-button, .expander-up, .expander-down), :is(xul|window:root, xul|dialog) xul|menulist):not([disabled]):hover { background: light-dark(#d0ddf5, #2b3f72) !important; }
+:is(xul|button[dlgtype], xul|window:root xul|button):not([disabled])[default] { background: var(--df-accent) !important; color: var(--df-on-accent) !important; }
+:is(xul|button[dlgtype], xul|window:root xul|button):not([disabled])[default]:hover { background: var(--df-accent-hover) !important; }
+:is(xul|button[dlgtype], xul|window:root xul|button):focus-visible { outline: 2px solid var(--df-accent) !important; outline-offset: 2px !important; }
+:is(xul|button[dlgtype], xul|window:root xul|button)[disabled] { opacity: .45 !important; }
+:is(xul|window:root, xul|dialog) xul|menulist { padding-inline: 14px 10px !important; }
+
+:is(xul|window:root, xul|dialog) :is(html|input:is([type="text"], [type="password"], [type="search"], [type="number"], [type="url"], :not([type])), html|textarea, moz-input-search) {
+  --input-border-radius: 12px;
+}
+:is(xul|window:root, xul|dialog) :is(html|input:is([type="text"], [type="password"], [type="search"], [type="number"], [type="url"], :not([type])), html|textarea) {
+  appearance: none !important;
+  min-height: 36px;
+  padding: 5px 12px !important;
+  border: 1px solid var(--input-border-color) !important;
+  border-radius: 12px !important;
+  background-color: var(--df-field) !important;
+  color: var(--df-text) !important;
+}
+:is(xul|window:root, xul|dialog) :is(html|input, html|textarea):focus { outline: 2px solid var(--df-accent) !important; outline-offset: -1px !important; }
+:is(xul|window:root, xul|dialog) xul|richlistbox { appearance: none !important; border: 1px solid var(--df-line) !important; border-radius: 14px !important; background-color: var(--df-card) !important; color: var(--df-text) !important; padding: 6px !important; }
+:is(xul|window:root, xul|dialog) xul|richlistitem { border-radius: 10px !important; }
+:is(xul|window:root, xul|dialog) xul|richlistitem[selected] { background-color: var(--df-accent-soft) !important; color: var(--df-text) !important; }
+:is(xul|window:root, xul|dialog) :is(xul|separator.groove, hr) { border-color: var(--df-line) !important; }
+xul|tabs { border-color: var(--df-line) !important; }
+xul|window:root xul|tabs > xul|tab, xul|dialog xul|tabs > xul|tab {
+  appearance: none !important; min-height: 34px !important; margin: 2px !important; padding: 4px 16px !important; border: 0 !important; border-radius: 17px !important; background: transparent !important; color: var(--df-muted) !important; font-weight: 600 !important;
+}
+xul|window:root xul|tabs > xul|tab[selected], xul|dialog xul|tabs > xul|tab[selected] { background: var(--df-accent-soft) !important; color: var(--df-accent-text) !important; }
+xul|window:root xul|tabpanels, xul|dialog xul|tabpanels { appearance: none !important; background: none !important; border: 0 !important; color: inherit !important; }
+xul|dialog { padding: 18px 20px !important; }
+#unknownContentType { padding: 18px 20px !important; }
+
+/* ==================================================== library: bookmarks, history and downloads ==================================================== */
+
+#places #placesToolbox { appearance: none !important; background: none !important; border: 0 !important; }
+#places #placesToolbar { appearance: none !important; background: none !important; border: 0 !important; padding: 12px 14px 10px !important; gap: 6px !important; }
+#places #placesToolbar > toolbarbutton {
+  appearance: none !important; min-width: 38px !important; min-height: 38px !important; margin: 0 !important; padding: 10px !important; border: 0 !important; border-radius: 12px !important; background: none !important; color: var(--toolbarbutton-icon-fill) !important;
+}
+#places #placesToolbar > toolbarbutton:not([disabled]):hover { background: var(--df-hover) !important; }
+#places #placesToolbar > toolbarbutton[disabled] { opacity: .4 !important; }
+#places #placesToolbar > #clearDownloadsButton { padding: 8px 16px !important; border-radius: 19px !important; background: light-dark(#dfe8f8, #22335e) !important; font-weight: 600 !important; color: var(--df-text) !important; }
+#places #placesMenu { margin-inline: 8px !important; gap: 4px !important; background: none !important; appearance: none !important; }
+#places #placesMenu > menu { appearance: none !important; min-height: 38px !important; padding: 6px 14px !important; border-radius: 19px !important; background: none !important; color: var(--df-text) !important; gap: 7px !important; }
+#places #placesMenu > menu:is(:hover, [open], [_moz-menuactive]) { background: var(--df-hover) !important; color: var(--df-text) !important; }
+#places #placesMenu > menu > .menu-icon { color: var(--df-accent-text) !important; fill: currentColor !important; width: 16px !important; height: 16px !important; margin: 0 !important; }
+#places #searchFilter { width: 300px !important; --input-search-border-radius: 20px; --input-min-height: 40px; }
+#places #placesView { background: none !important; border: 0 !important; padding: 0 14px 14px !important; gap: 12px !important; }
+#places #placesList { width: 250px; margin: 0 !important; padding-block: 8px !important; border: 1px solid var(--df-line) !important; border-radius: 18px !important; background: var(--df-card) !important; box-shadow: var(--df-shadow-small) !important; }
+#places #placesView > splitter { width: 8px !important; min-width: 8px !important; margin-inline: -10px !important; background: none !important; border: 0 !important; opacity: 0 !important; }
+#places #contentView { gap: 12px !important; }
+#places #placesViewsBox { border: 1px solid var(--df-line) !important; border-radius: 18px !important; background: var(--df-card) !important; box-shadow: var(--df-shadow-small) !important; }
+#places #placeContent { margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
+#places #detailsPane { min-height: 13em !important; padding: 14px 18px !important; border: 1px solid var(--df-line) !important; border-radius: 18px !important; background: var(--df-card) !important; box-shadow: var(--df-shadow-small) !important; }
+#places #editBookmarkPanelContent { gap: 8px 12px !important; align-items: center !important; }
+#places #editBookmarkPanelContent label { color: var(--df-muted) !important; font-weight: 600 !important; }
+#places #editBookmarkPanelContent input { margin: 0 !important; width: 100%; }
+#places #downloadsListBox { margin: 0 !important; border: 0 !important; background: none !important; padding: 8px !important; }
+#places #downloadsListBox > richlistitem { border: 0 !important; border-radius: 12px !important; }
+
+/* ==================================================== printing ==================================================== */
+
+.previewStack { background: light-dark(#d5e0f2, #0a1329) !important; color: var(--df-text) !important; }
+.printSettingsBrowser { width: 320px !important; }
+
+/* ==================================================== About ==================================================== */
+
+#aboutDialog #distributionId, #aboutDialog #submit-feedback { display: none !important; }
+#aboutDialog #distribution { display: block !important; font-size: 17px !important; font-weight: 650 !important; margin: 0 0 4px !important; }
+#aboutDialog #version::before { content: "Engine "; }
+
+/* ==================================================== page information ==================================================== */
+
+#viewGroup { gap: 4px !important; padding: 10px 12px 4px !important; background: none !important; border: 0 !important; appearance: none !important; }
+#viewGroup > radio { appearance: none !important; min-width: 92px !important; padding: 8px 12px !important; border: 0 !important; border-radius: 14px !important; background: none !important; color: var(--df-text) !important; font-weight: 600 !important; }
+#viewGroup > radio:hover { background: var(--df-hover) !important; }
+#viewGroup > radio[selected] { background: var(--df-accent-soft) !important; color: var(--df-accent-text) !important; }
+#topBar { background: none !important; border: 0 !important; appearance: none !important; }
+#mainDeck { padding: 4px 18px 16px !important; }
+}
+
+/* The print panel is a page inside the window; it gets the same controls as Settings. */
+@-moz-document url-prefix("chrome://global/content/print.html") {
+  :root:root {
+    --background-color-canvas: var(--df-card) !important;
+    --button-border-radius: 18px !important;
+    --button-min-height: 36px !important;
+    --input-min-height: 36px !important;
+  }
+  .header-container { padding: 16px 18px 10px !important; }
+  .header-container > h2 { font-size: 20px !important; }
+  #sheet-count { color: var(--df-muted); }
+  .section-block { margin: 14px 18px !important; }
+  .block-label { color: var(--df-muted); font-weight: 600; font-size: 13px; }
+  hr { margin-inline: 18px !important; border-color: var(--df-line) !important; }
+  .footer-container { padding-block-end: 6px; }
+}

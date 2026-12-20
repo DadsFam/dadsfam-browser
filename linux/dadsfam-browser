@@ -1,0 +1,115 @@
+#!/bin/bash
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+#
+# DadsFam Browser launcher.
+#   dadsfam-browser [address...]          open the browser, or a tab in the one that is open
+#   dadsfam-browser --when-closed PID     wait until that browser has closed, then open it again (after an update)
+ENGINE="${DFB_ENGINE:-/opt/dadsfam-browser/engine}"
+SHARE="${DFB_SHARE:-/usr/share/dadsfam-browser}"
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}/dadsfam-browser"
+PROFILE="$DATA/profile"
+UPDATER="${DFB_UPDATER:-/usr/libexec/dadsfam-browser/update-engine}"
+STATUS="$(dirname "$ENGINE")/status"
+TITLE="DadsFam Browser"
+
+have() { command -v "$1" >/dev/null 2>&1; }
+version_of() { sed -n 's/^Version=//p' "$1/application.ini" 2>/dev/null | head -1; }
+
+say() {  # a friendly message on any desktop
+  if have kdialog && [ -n "${KDE_FULL_SESSION:-}" ]; then kdialog --title "$TITLE" --sorry "$1"
+  elif have zenity; then zenity --warning --title="$TITLE" --width=420 --text="$1"
+  elif have kdialog; then kdialog --title "$TITLE" --sorry "$1"
+  elif have notify-send; then notify-send -i dadsfam-browser "$TITLE" "$1"
+  else echo "$1" >&2; fi
+}
+
+if [ "${1:-}" = "--when-closed" ]; then
+  pid="${2:-0}"
+  if [ "${DFB_LATER:-}" != 1 ]; then       # let go of the browser that asked, or it waits for us while we wait for it
+    DFB_LATER=1 setsid "$0" --when-closed "$pid" </dev/null >/dev/null 2>&1 &
+    exit 0
+  fi
+  unset DFB_LATER
+  for _ in $(seq 1 450); do [ -d "/proc/$pid" ] || break; sleep .2; done
+  [ ! -d "/proc/$pid" ] || exit 0          # they chose to keep it open after all
+  set --
+fi
+
+if [ "${1:-}" = "--version" ]; then
+  echo "DadsFam Browser $(cat "$SHARE/engine-layer/VERSION" 2>/dev/null), engine $(version_of "$ENGINE")"
+  exit 0
+fi
+
+# ---- the first start, when the engine may still be on its way ----
+
+updating() {
+  [ -n "${job:-}" ] && kill -0 "$job" 2>/dev/null && return 0
+  case "$(systemctl show -p SubState --value dadsfam-browser-update.service 2>/dev/null)" in start*|running) return 0;; *) return 1;; esac
+}
+how_far() { sed -n 's/^percent=//p' "$STATUS" 2>/dev/null | head -1; }
+words() {
+  case "$(sed -n 's/^step=//p' "$STATUS" 2>/dev/null | head -1)" in
+    unpacking|checking|finishing) echo "Nearly there: checking that everything works...";;
+    *) echo "Getting the secure engine from Mozilla. This happens once.";;
+  esac
+}
+watch_update() {  # a window with a progress bar, as long as the engine isn't there
+  local ref qdbus p
+  if have zenity; then
+    ( while [ ! -x "$ENGINE/firefox" ] && updating; do p="$(how_far)"; echo "${p:-1}"; echo "# $(words)"; sleep 1; done; echo 100 ) 2>/dev/null |
+      zenity --progress --auto-close --no-cancel --title="$TITLE" --width=440 --text="$(words)" 2>/dev/null
+  elif have kdialog && qdbus="$(command -v qdbus6 || command -v qdbus-qt6 || command -v qdbus)" &&
+       ref="$(kdialog --title "$TITLE" --progressbar "$(words)" 100 2>/dev/null)" && [ -n "$ref" ]; then
+    while [ ! -x "$ENGINE/firefox" ] && updating; do
+      p="$(how_far)"; $qdbus $ref Set "" value "${p:-1}" >/dev/null 2>&1 || break       # they closed the window
+      $qdbus $ref setLabelText "$(words)" >/dev/null 2>&1; sleep 1
+    done
+    $qdbus $ref close >/dev/null 2>&1
+  else
+    have notify-send && notify-send -i dadsfam-browser "$TITLE" "$(words) The browser opens by itself."
+  fi
+  while [ ! -x "$ENGINE/firefox" ] && updating; do sleep 1; done
+}
+
+if [ ! -x "$ENGINE/firefox" ]; then
+  updating && watch_update
+  if [ ! -x "$ENGINE/firefox" ] && have pkexec; then
+    pkexec "$UPDATER" & job=$!
+    watch_update
+    wait "$job"; job=""
+  fi
+  if [ ! -x "$ENGINE/firefox" ]; then
+    why="$(sed -n 's/^message=//p' "$STATUS" 2>/dev/null | head -1)"
+    say "DadsFam Browser isn't ready yet. ${why:-Check that the internet is on, then open it again.}"
+    exit 1
+  fi
+fi
+
+# ---- the profile: the same place since version 1, so bookmarks, passwords and settings are simply there ----
+
+[ -d "$PROFILE" ] || ( umask 077; mkdir -p "$PROFILE" )
+# Version 1 linked two style sheets into the profile. The layer brings its own now. Files that people put there stay.
+for f in userChrome.css userContent.css; do
+  if [ -L "$PROFILE/chrome/$f" ]; then
+    case "$(readlink "$PROFILE/chrome/$f")" in */dadsfam-browser/chrome/"$f"|"$SHARE/chrome/$f") rm -f "$PROFILE/chrome/$f";; esac
+  fi
+done
+rmdir "$PROFILE/chrome" 2>/dev/null
+
+# The folder of the engine itself, not the name that points to it: an update while the browser is open changes the name,
+# and the open browser goes on with its own folder.
+REAL="$(readlink -f "$ENGINE")"
+[ -x "$REAL/firefox" ] || REAL="$ENGINE"
+
+# Version 1 told the engine to clear its store of prepared pages after an update. Every engine has a folder of its own now,
+# and the engine does it by itself when that changes. (With the flag, a link that was clicked while the older browser was
+# still open got lost.)
+rm -f "$PROFILE/.dadsfam-stamp"
+
+export MOZ_APP_REMOTINGNAME=dadsfam-browser
+# No crash reports to Mozilla: this isn't their product. Tabs come back by themselves at the next start.
+export MOZ_CRASHREPORTER_DISABLE=1
+# What "Make it your main browser" writes down: this launcher, not the engine's own file.
+[ -x /usr/bin/dadsfam-browser ] && export MOZ_APP_LAUNCHER=/usr/bin/dadsfam-browser
+exec "$REAL/firefox" --name dadsfam-browser --class dadsfam-browser -profile "$PROFILE" "$@"

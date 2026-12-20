@@ -1,0 +1,13 @@
+/* The About window: our logo and colours. */
+#aboutDialogContainer { background: linear-gradient(150deg, #0c1a3a 0%, #16346b 100%); color: #f2f6ff; color-scheme: dark; }
+#clientBox { padding: 34px 34px 22px; }
+#leftBox { background: url("chrome://branding/content/about-logo.svg") center top / 148px no-repeat; min-width: 172px; min-height: 176px; }
+#rightBox { background: url("chrome://branding/content/about-wordmark.svg") left top / auto 46px no-repeat; -moz-context-properties: fill;
+  fill: #f2f6ff; margin-inline: 26px 4px; padding-top: 66px; }
+#rightBox:dir(rtl) { background-position: right top; }
+#version { font-size: 1.05em; font-weight: 600; }
+.text-blurb { line-height: 1.5; }
+#contributeDesc, #contributeDescReferrals, #currentChannelText, #submit-feedback { display: none !important; }
+#bottomBox { background: rgb(4 10 28 / .45); padding: 16px 12px; }
+#trademark { color: #a9bddf; font-size: 12px; text-align: center; margin: 10px 24px 2px; line-height: 1.5; }
+.text-link, .bottom-link { color: #9cc6ff !important; }

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<title>DadsFam Start</title>
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; form-action https://duckduckgo.com">
+<link rel="icon" href="logo.svg">
+<script src="early.js"></script>
+<link rel="stylesheet" href="start.css">
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 id="hello">Welcome</h1>
+      <p id="date"></p>
+    </div>
+    <p id="clock" aria-hidden="true"></p>
+  </header>
+
+  <section id="private-words">
+    <img src="icons/ghost.svg" alt="">
+    <div>
+      <h1>Private window</h1>
+      <p>When you close your last private window, the browser forgets what you did in it: the pages, the searches, the sign-ins.
+        Files you save and bookmarks you add stay.</p>
+      <p>The sites themselves, your internet provider and your work or school can still see that you visited. Shield and uBlock
+        keep working here.</p>
+    </div>
+  </section>
+
+  <form id="search" action="https://duckduckgo.com/" method="get" role="search">
+    <img src="icons/search.svg" alt="">
+    <input name="q" id="q" type="text" autocomplete="off" spellcheck="false" enterkeyhint="search"
+      placeholder="Search the web or type an address" aria-label="Search the web or type an address">
+    <button>Search</button>
+  </form>
+
+  <section id="sites" aria-labelledby="sites-title">
+    <div class="bar">
+      <h2 id="sites-title">Your sites</h2>
+      <span id="edit-words" hidden>Drag to move. Click to change.</span>
+      <button type="button" id="reset" class="quiet" hidden>Start over</button>
+      <button type="button" id="edit" class="quiet" hidden>Edit</button>
+    </div>
+    <ul id="tiles"></ul>
+  </section>
+
+  <button type="button" id="shield" data-level="checking" hidden>
+    <img src="icons/shield.svg" alt="">
+    <span class="words"><strong></strong><span></span></span>
+    <img class="go" src="icons/chevron-right.svg" alt="">
+  </button>
+
+</main>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form method="dialog">
+    <h2 id="editor-title">Add a site</h2>
+    <label for="tile-title">Name</label>
+    <input id="tile-title" type="text" maxlength="40" autocomplete="off">
+    <label for="tile-url">Web address</label>
+    <input id="tile-url" type="text" maxlength="2000" autocomplete="off" spellcheck="false" inputmode="url" placeholder="example.co.za">
+    <p id="editor-error" role="alert"></p>
+    <div id="move" role="group" aria-label="Place">
+      <button type="button" class="soft" id="earlier"><img src="icons/back.svg" alt="">Earlier</button>
+      <button type="button" class="soft" id="later">Later<img src="icons/forward.svg" alt=""></button>
+      <button type="button" class="danger" id="remove"><img src="icons/trash.svg" alt="">Remove</button>
+    </div>
+    <menu>
+      <button type="button" class="soft" id="cancel">Cancel</button>
+      <button type="submit" class="main" id="save">Save</button>
+    </menu>
+  </form>
+</dialog>
+<script src="ask.js"></script>
+<script src="start.js"></script>
+</body>
+</html>

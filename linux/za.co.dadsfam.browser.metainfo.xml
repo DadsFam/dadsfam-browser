@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>za.co.dadsfam.browser</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MPL-2.0</project_license>
+  <name>DadsFam Browser</name>
+  <summary>Fast, private and secure web browser</summary>
+  <description>
+    <p>A calm web browser for the whole family. Adverts, trackers and scam sites are blocked from the first click, everything you use often sits on one rail beside the page, and it keeps itself up to date.</p>
+    <p>DadsFam Browser is built on Mozilla's open source browser engine, which it gets straight from Mozilla and checks before using it. DadsFam is not part of, or endorsed by, Mozilla.</p>
+  </description>
+  <launchable type="desktop-id">dadsfam-browser.desktop</launchable>
+  <url type="homepage">https://www.dadsfam.co.za/</url>
+  <developer id="za.co.dadsfam"><name>DadsFam</name></developer>
+  <categories><category>Network</category><category>WebBrowser</category></categories>
+  <branding>
+    <color type="primary" scheme_preference="light">#e9eff9</color>
+    <color type="primary" scheme_preference="dark">#0a1329</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="2.1.0" date="2026-12-20">
+      <description><p>The Downloads button on the side works again, the browser updates itself after checking DadsFam's signature, and menus and Settings speak DadsFam.</p></description>
+    </release>
+    <release version="2.0.0" date="2026-12-16">
+      <description><p>A new window, menu, icons and pages, and safer updates.</p></description>
+    </release>
+  </releases>
+</component>

@@ -1,0 +1,107 @@
+#!/bin/bash
+# Installs a DadsFam Browser update that the browser downloaded:
+#   install-update PACKAGE SHA256SUMS SHA256SUMS.sig
+# It runs as the administrator, started by the browser through pkexec and the system's password window (the polkit rule
+# za.co.dadsfam.browser.install-update), so it believes nothing it is given. The three files are copied into a folder
+# that only the administrator can open, and checked there once more:
+#   - SHA256SUMS has to carry a signature made with DadsFam's release key. The public half came with this package
+#     (/usr/share/dadsfam-browser/release-key.pem); the private half never leaves DadsFam's own computer.
+#   - the package has to have the SHA-256 that SHA256SUMS gives for its name,
+#   - the package has to say of itself that it is dadsfam-browser, of the version in its name, and newer than the one
+#     that is installed.
+# Only then the system's own package manager installs it.
+# Exit: 0 installed, 2 wrong use, 3 signature, 4 checksum, 5 not our package, 6 not newer, 7 the package manager said no.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+umask 077
+KEY="${DFB_RELEASE_KEY_FILE:-/usr/share/dadsfam-browser/release-key.pem}"
+MAX=$((120 * 1024 * 1024))
+
+fail() { printf '%s\n' "$2" >&2; exit "$1"; }
+
+[ "$(id -u)" = 0 ] || fail 2 "This has to run as the administrator."
+# The key's place can only be changed by somebody who is the administrator already (the tests), never through pkexec,
+# which starts this with an empty environment.
+[ -z "${PKEXEC_UID:-}" ] || KEY=/usr/share/dadsfam-browser/release-key.pem
+[ $# = 3 ] || fail 2 "usage: install-update PACKAGE SHA256SUMS SHA256SUMS.sig"
+pkg=$1 sums=$2 sig=$3
+name=$(basename -- "$pkg")
+if [[ $name =~ ^dadsfam-browser-([0-9]{1,4})\.([0-9]{1,4})\.([0-9]{1,4})-[0-9]{1,4}\.x86_64\.rpm$ ]]; then kind=rpm
+elif [[ $name =~ ^dadsfam-browser-([0-9]{1,4})\.([0-9]{1,4})\.([0-9]{1,4})-[0-9]{1,4}-x86_64\.pkg\.tar\.zst$ ]]; then kind=pacman
+else fail 2 "That isn't the name of a DadsFam Browser package."
+fi
+new="$((10#${BASH_REMATCH[1]})).$((10#${BASH_REMATCH[2]})).$((10#${BASH_REMATCH[3]}))"
+[ "$(basename -- "$sums")" = SHA256SUMS ] && [ "$(basename -- "$sig")" = SHA256SUMS.sig ] || fail 2 "The checksum files have the wrong names."
+[ -r "$KEY" ] || fail 3 "DadsFam's release key isn't here, so nothing can be checked."
+
+work=$(mktemp -d /var/tmp/dadsfam-update.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+
+# Plain files only, read without following links, and never more than they may be
+copy() {
+  [ -f "$1" ] && [ ! -L "$1" ] || fail 2 "$2 has to be a plain file."
+  dd if="$1" of="$work/$2" bs=65536 count=$(( $3 / 65536 + 1 )) iflag=nofollow,nonblock status=none 2>/dev/null \
+    || fail 2 "$2 couldn't be read. It has to be a plain file."
+  [ -f "$work/$2" ] && [ "$(stat -c %s -- "$work/$2")" -le "$3" ] || fail 2 "$2 is bigger than it may be."
+}
+copy "$pkg" "$name" "$MAX"
+copy "$sums" SHA256SUMS 65536
+copy "$sig" SHA256SUMS.sig 4096
+cd "$work"
+
+# 1. DadsFam's signature on SHA256SUMS. A line of SHA256SUMS.sig: "ed25519 KEYID BASE64", where KEYID is the start of
+#    the SHA-256 of the 32 bytes of the public key.
+keyid=$(openssl pkey -pubin -in "$KEY" -outform DER 2>/dev/null | tail -c 32 | sha256sum | cut -c1-16)
+[ ${#keyid} = 16 ] || fail 3 "DadsFam's release key can't be read."
+signature=$(awk -v id="$keyid" '$1 == "ed25519" && $2 == id && NF == 3 && $3 ~ /^[A-Za-z0-9+\/]+==$/ && length($3) == 88 { print $3; exit }' SHA256SUMS.sig)
+[ -n "$signature" ] || fail 3 "The update isn't signed with DadsFam's key. Nothing was installed."
+printf '%s' "$signature" | base64 -d > signature.bin 2>/dev/null || fail 3 "The update's signature can't be read. Nothing was installed."
+[ "$(stat -c %s signature.bin)" = 64 ] || fail 3 "The update's signature can't be read. Nothing was installed."
+openssl pkeyutl -verify -pubin -inkey "$KEY" -rawin -in SHA256SUMS -sigfile signature.bin >/dev/null 2>&1 \
+  || fail 3 "DadsFam's signature doesn't match the update. Nothing was installed."
+
+# 2. The package's checksum, from the signed list. Every line has to look right, and the name has to be there once.
+grep -Evq '^([0-9a-f]{64}[ 	]+\*?[A-Za-z0-9._+-]{1,200}|)$' SHA256SUMS && fail 4 "SHA256SUMS doesn't look right. Nothing was installed."
+want=$(awk -v n="$name" '$2 == n || $2 == "*" n { print $1 }' SHA256SUMS)
+[ "$(printf '%s' "$want" | grep -c .)" = 1 ] || fail 4 "The package isn't listed in SHA256SUMS. Nothing was installed."
+have=$(sha256sum -- "$name" | cut -d' ' -f1)
+[ "$have" = "$want" ] || fail 4 "The package doesn't match its checksum. Nothing was installed."
+
+# 3. What the package says it is, and what is installed now
+case $kind in
+  rpm)
+    command -v rpm >/dev/null || fail 5 "This computer doesn't use RPM packages."
+    says=$(rpm -qp --qf '%{NAME} %{VERSION} %{ARCH}' -- "$name" 2>/dev/null) || fail 5 "That isn't a package that can be read."
+    [ "$says" = "dadsfam-browser $new x86_64" ] || fail 5 "The package doesn't say it is DadsFam Browser $new."
+    installed=$(rpm -q --qf '%{VERSION}' dadsfam-browser 2>/dev/null) || installed=""
+    ;;
+  pacman)
+    command -v pacman >/dev/null || fail 5 "This computer doesn't use pacman packages."
+    info=$(bsdtar -xOf "$name" .PKGINFO 2>/dev/null) || fail 5 "That isn't a package that can be read."
+    [ "$(sed -n 's/^pkgname = //p' <<<"$info")" = dadsfam-browser ] && [ "$(sed -n 's/^pkgver = //p' <<<"$info")" = "$new-1" ] \
+      && [ "$(sed -n 's/^arch = //p' <<<"$info")" = x86_64 ] || fail 5 "The package doesn't say it is DadsFam Browser $new."
+    installed=$(pacman -Q dadsfam-browser 2>/dev/null | awk '{ print $2 }') || installed=""
+    installed=${installed%-*}
+    ;;
+esac
+[[ $installed =~ ^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]] || fail 5 "DadsFam Browser wasn't installed with the package manager here."
+newer() {
+  local a b i
+  IFS=. read -ra a <<<"$1"; IFS=. read -ra b <<<"$2"
+  for i in 0 1 2; do
+    (( 10#${a[i]} > 10#${b[i]} )) && return 0
+    (( 10#${a[i]} < 10#${b[i]} )) && return 1
+  done
+  return 1
+}
+newer "$new" "$installed" || fail 6 "Version $new isn't newer than the $installed that is installed. Nothing was changed."
+
+# 4. The system's package manager
+case $kind in
+  rpm)
+    # dnf, which can also bring a new dependency; without internet it may not get that far, and rpm can do the rest
+    if command -v dnf >/dev/null && dnf install -y -q -- "$work/$name" >&2; then :
+    else rpm -U -- "$work/$name" >&2 || fail 7 "The package manager couldn't install the update."; fi ;;
+  pacman) pacman -U --noconfirm -- "$work/$name" >&2 || fail 7 "The package manager couldn't install the update." ;;
+esac
+echo "DadsFam Browser $new is installed."

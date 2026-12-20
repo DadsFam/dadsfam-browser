@@ -1,0 +1,27 @@
+[Unit]
+Description=DadsFam Browser: start the engine %I once to see that it works
+
+# Started by the updater only. The engine is tried by a user that exists just for this moment, without internet and without
+# any way to see people's files.
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/dadsfam-browser/check-engine /opt/dadsfam-browser/engines/%I
+TimeoutStartSec=100
+DynamicUser=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+NoNewPrivileges=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+Nice=5

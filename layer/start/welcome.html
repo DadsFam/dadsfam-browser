@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<title>Welcome to DadsFam Browser</title>
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="start.css">
+<link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <img src="logo.svg" alt="" class="logo">
+    <div>
+      <h1>Welcome to DadsFam Browser</h1>
+      <p class="lead">You're protected already: adverts, trackers and scam sites are blocked from the first click. These few things make it yours.</p>
+    </div>
+  </header>
+
+  <ol>
+    <li>
+      <img src="icons/palette.svg" alt="">
+      <div class="words"><h2>Choose your colours</h2>
+        <p>Automatic follows your computer, light by day and dark at night if you set it up that way.</p></div>
+      <div class="looks" role="radiogroup" aria-label="Colours">
+        <button type="button" role="radio" data-look="light"><img src="icons/sun.svg" alt="">Light</button>
+        <button type="button" role="radio" data-look="dark"><img src="icons/moon.svg" alt="">Dark</button>
+        <button type="button" role="radio" data-look="auto"><img src="icons/auto-theme.svg" alt="">Automatic</button>
+      </div>
+    </li>
+    <li>
+      <img src="icons/import.svg" alt="">
+      <div class="words"><h2>Bring your things over</h2>
+        <p>Bookmarks, passwords and history from Chrome, Edge, Brave or another browser. Your old browser keeps its copy.</p>
+        <p class="plain">Open the menu (the logo at the top left), then Bookmarks, then “Bring over from another browser”.</p></div>
+      <button type="button" class="soft" data-open="import">Bring them over</button>
+    </li>
+    <li>
+      <img src="icons/star.svg" alt="">
+      <div class="words"><h2>Make it your main browser</h2>
+        <p id="default-words">Links in your mail and other programs then open here.</p>
+        <p class="plain">Fedora: Settings, Apps, Default Apps. KDE: System Settings, Default Applications. Windows: Settings, Apps, Default apps.</p></div>
+      <button type="button" class="soft" data-open="default">Make it my browser</button>
+    </li>
+  </ol>
+
+  <section class="kept" aria-label="What is already on">
+    <div><img src="icons/block.svg" alt=""><strong>No adverts</strong><span>uBlock Origin and DadsFam Shield work together.</span></div>
+    <div><img src="icons/eye-off.svg" alt=""><strong>No spying</strong><span>Trackers are blocked and no reports are sent.</span></div>
+    <div><img src="icons/robot.svg" alt=""><strong>No AI</strong><span>Every AI feature is locked off.</span></div>
+    <div><img src="icons/sync.svg" alt=""><strong>Always up to date</strong><span>Security updates install by themselves, and new versions are checked against DadsFam's signature.</span></div>
+  </section>
+
+  <p><a class="main go-on" href="index.html">Start browsing</a></p>
+
+  <p class="fine">DadsFam Browser is made by DadsFam in Cape Town on Mozilla's open source engine, the one inside Firefox, with our own window,
+    start page and safety settings. Security updates come straight from Mozilla. DadsFam is not part of, or endorsed by, Mozilla. Firefox is
+    a trademark of the Mozilla Foundation. Mozilla offers its engine under <a href="https://www.mozilla.org/about/legal/terms/firefox/"
+    target="_blank" rel="noopener">terms of use</a> of its own. No usage reports are sent to Mozilla or to DadsFam. <a href="help.html#privacy">What leaves your computer</a>.</p>
+</main>
+<script src="ask.js"></script>
+<script src="welcome.js"></script>
+</body>
+</html>

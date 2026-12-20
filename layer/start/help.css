@@ -1,0 +1,15 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+ * distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+/* The help page: the welcome page's cards, with room for more words */
+.jump { display: flex; flex-wrap: wrap; gap: 8px; }
+.jump a { padding: 7px 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); color: var(--accent); text-decoration: none; font-weight: 600; font-size: 14.5px; }
+.jump a:hover { background: var(--sunk); }
+.jump a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+section { display: flex; align-items: start; gap: 18px; padding: 20px 24px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); scroll-margin-top: 16px; }
+section > img { width: 30px; height: 30px; color: var(--accent); flex: none; margin-top: 2px; }
+section .words { display: grid; gap: 8px; }
+section .words p, section li { color: var(--muted); font-size: 15.5px; line-height: 1.55; max-width: 74ch; }
+section strong { color: var(--text); }
+section ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; }
+section a, .fine a { color: var(--accent); }
+@media (max-width: 760px) { section { flex-direction: column; gap: 10px; } }

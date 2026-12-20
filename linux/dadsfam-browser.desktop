@@ -1,0 +1,23 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+Name=DadsFam Browser
+GenericName=Web Browser
+Comment=Fast, private and secure web browser by DadsFam
+Exec=dadsfam-browser %u
+Icon=dadsfam-browser
+Terminal=false
+StartupNotify=true
+StartupWMClass=dadsfam-browser
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;application/pdf;x-scheme-handler/http;x-scheme-handler/https;
+Keywords=internet;www;web;browser;dadsfam;
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=dadsfam-browser --new-window
+
+[Desktop Action new-private-window]
+Name=New Private Window
+Exec=dadsfam-browser --private-window

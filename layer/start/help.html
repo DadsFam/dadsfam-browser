@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<title>DadsFam Browser help</title>
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="start.css">
+<link rel="stylesheet" href="welcome.css">
+<link rel="stylesheet" href="help.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <img src="logo.svg" alt="" class="logo">
+    <div>
+      <h1>Help</h1>
+      <p class="lead">Answers to what people ask most. The menu is the logo at the top left of the window.</p>
+    </div>
+  </header>
+
+  <nav class="jump" aria-label="On this page">
+    <a href="#updates">Updates</a> <a href="#shield">Adverts and Shield</a> <a href="#passwords">Passwords</a>
+    <a href="#move">Bring things over</a> <a href="#devices">Other devices</a> <a href="#trouble">Something isn't right</a>
+    <a href="#privacy">What leaves your computer</a>
+  </nav>
+
+  <section id="updates">
+    <img src="icons/sync.svg" alt="">
+    <div class="words"><h2>Updates</h2>
+      <p>There are two kinds, and both come by themselves.</p>
+      <p><strong>Security updates of the engine</strong> come straight from Mozilla, the makers of the engine inside. Each one is
+        checked against Mozilla's signature and started once in the background before you get it, so the browser you have open is never
+        disturbed. When one is ready, a small dot shows on the logo: open the menu and press “Restart to finish the update”. Your tabs come back.</p>
+      <p><strong>New versions of DadsFam Browser</strong> (the window, menu, pages and settings) come from DadsFam. Once a day the browser
+        asks DadsFam's page on GitHub whether there is a newer one. To look now, open Settings, then About DadsFam Browser, and press
+        “Check now”. An update is only installed if it carries DadsFam's signature and matches its checksum. On Fedora and Arch your
+        computer asks for your password first, the same as for any other program; on Windows it installs without questions.
+        You can switch the daily look off in the same place.</p></div>
+  </section>
+
+  <section id="shield">
+    <img src="icons/shield-check.svg" alt="">
+    <div class="words"><h2>Adverts, trackers and scam sites</h2>
+      <p>Two things work together: uBlock Origin in every tab, and AdsOff Shield, DadsFam's own secure address book for the internet, which
+        stops adverts and scam sites before they even load. Press Shield on the side rail to see that both are working, with a live test.</p>
+      <p>If a site doesn't work properly, press the uBlock Origin button (the red shield at the top right) and switch it off for that
+        site with the big power button. Shield's own setting is in Settings, Privacy and security, under DNS over HTTPS.</p></div>
+  </section>
+
+  <section id="passwords">
+    <img src="icons/key.svg" alt="">
+    <div class="words"><h2>Passwords</h2>
+      <p>When you sign in somewhere, the browser offers to save the password, and fills it in next time. Press Passwords on the side rail
+        to find one, copy it or change it. When you make a new account, the browser can suggest a strong password for you.</p>
+      <p>Passwords are kept on this computer, encrypted. To lock them with a password of their own as well, open Settings, Passwords and
+        autofill, and choose a primary password. Write it down somewhere safe: nobody can get it back for you.</p></div>
+  </section>
+
+  <section id="move">
+    <img src="icons/import.svg" alt="">
+    <div class="words"><h2>Bring your things over</h2>
+      <p>Bookmarks, passwords and history from Chrome, Edge, Brave and other browsers: open the menu, then Bookmarks, then “Bring over from
+        another browser”. Your old browser keeps its own copy.</p></div>
+  </section>
+
+  <section id="devices">
+    <img src="icons/devices.svg" alt="">
+    <div class="words"><h2>Your other computers and your phone</h2>
+      <p>Sync is there if you want it, and off until you sign in. It keeps bookmarks, passwords and open tabs the same on your other computers,
+        encrypted before they leave this one. It uses a free Mozilla account, the same one Firefox uses, so on a phone install Firefox and
+        sign in there with the same account. To start, open Settings, then Account and sync.</p></div>
+  </section>
+
+  <section id="trouble">
+    <img src="icons/toolbox.svg" alt="">
+    <div class="words"><h2>Something isn't right</h2>
+      <p><strong>Close the browser and open it again.</strong> That cures most things, and your tabs come back.</p>
+      <p><strong>Try Troubleshoot mode:</strong> menu, Help and About, Troubleshoot mode. The browser starts once without add-ons and
+        without DadsFam's window. If the problem is gone there, an add-on or our window caused it, and nothing of yours is lost.</p>
+      <p><strong>Pages look wrong or the window flickers on one computer only:</strong> that is usually the graphics card's driver. Update it
+        from the maker's website (AMD, Nvidia or Intel), or switch off hardware acceleration in Settings, Tabs and browsing, under
+        Performance, and restart the browser.</p>
+      <p><strong>Ask DadsFam:</strong> on the <a href="https://www.dadsfam.co.za/" target="_blank" rel="noopener">DadsFam website</a>.
+        It helps to send what Troubleshooting information shows (menu, Help and About): it lists your add-ons and settings, but no passwords
+        and no history.</p>
+      <p>The engine is the same one as in Firefox, so most of
+        <a href="https://support.mozilla.org/products/firefox" target="_blank" rel="noopener">Mozilla's help articles</a> apply to DadsFam
+        Browser too, apart from what they say about Mozilla's own window and services.</p></div>
+  </section>
+
+  <section id="privacy">
+    <img src="icons/eye-off.svg" alt="">
+    <div class="words"><h2>What leaves your computer</h2>
+      <p>No usage reports, no studies, no adverts and no AI. These are the only things the browser does by itself:</p>
+      <ul>
+        <li>The names of the sites you open are looked up through AdsOff Shield, DadsFam's encrypted DNS service, so that adverts and scam
+          sites are stopped before they load.</li>
+        <li>Engine updates are fetched from Mozilla, and once a day it asks GitHub whether there is a newer DadsFam Browser.</li>
+        <li>uBlock Origin's block lists and the engine's lists of dangerous sites and add-ons are kept up to date. These lists come to your
+          computer and are checked there.</li>
+        <li>If you sign in to Sync, your bookmarks, passwords and tabs are stored encrypted with Mozilla, so that only your own devices can read them.</li>
+      </ul></div>
+  </section>
+
+  <p class="fine">DadsFam Browser is made by DadsFam on Mozilla's open source engine. DadsFam is not part of, or endorsed by, Mozilla.
+    Firefox is a trademark of the Mozilla Foundation. <a href="about:license">Licences</a>.</p>
+</main>
+</body>
+</html>

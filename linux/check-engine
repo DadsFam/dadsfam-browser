@@ -1,0 +1,38 @@
+#!/bin/bash
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+# distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+#
+# Starts an engine once, without a screen, to see that it works before anybody gets it.
+# Runs as a throwaway user without internet and without access to home folders: dadsfam-browser-check@.service.
+#   check-engine ENGINE      exit 0 = it works, 1 = it doesn't
+set -uo pipefail
+dir="${1:?which engine?}"
+[ -x "$dir/firefox" ] || { echo "no engine in $dir"; exit 1; }
+work="$(mktemp -d)" || exit 1
+trap 'kill "${job:-}" 2>/dev/null; rm -rf "${work:?}"' EXIT
+mkdir -p "$work/home" "$work/profile" "$work/run"; chmod 0700 "$work/run"
+export HOME="$work/home" XDG_CONFIG_HOME="$work/home" XDG_CACHE_HOME="$work/home" XDG_DATA_HOME="$work/home" \
+  XDG_RUNTIME_DIR="$work/run" MOZ_CRASHREPORTER_DISABLE=1 MOZ_HEADLESS=1 DBUS_SESSION_BUS_ADDRESS=disabled:
+unset DISPLAY WAYLAND_DISPLAY
+level="$(sed -n 's/^level=//p' "$dir/dadsfam-layer" 2>/dev/null | head -1)"
+case "$level" in
+  full|nobrand)      # our own layer looks at the window and writes down what it finds
+    export DADSFAM_SELFTEST="$work/answer"
+    timeout -k 5 75 "$dir/firefox" --headless --no-remote -profile "$work/profile" >"$work/log" 2>&1 & job=$!
+    wait "$job"
+    if grep -q '"ok":true' "$work/answer" 2>/dev/null; then
+      echo "engine in $dir: window, menu and pages work"
+      grep -q '"problems":\[\]' "$work/answer" || { echo "small complaints, which don't matter for starting it:"; sed 's/.*"problems"://' "$work/answer" | head -c 1500; echo; }
+      exit 0
+    fi
+    echo "engine in $dir ($level): $(head -c 1500 "$work/answer" 2>/dev/null || echo 'no answer')"
+    ;;
+  *)                 # the engine on its own: can it draw a page?
+    timeout -k 5 75 "$dir/firefox" --headless --no-remote -profile "$work/profile" --screenshot "$work/page.png" "data:text/html,<h1>hello</h1>" >"$work/log" 2>&1 & job=$!
+    wait "$job"
+    if [ -s "$work/page.png" ]; then echo "engine in $dir: draws pages"; exit 0; fi
+    echo "engine in $dir ($level): it drew nothing"
+    ;;
+esac
+tail -5 "$work/log"
+exit 1

@@ -1,0 +1,27 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+ * distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+main { gap: 24px; padding-top: clamp(24px, 6vh, 72px); }
+.top { justify-content: start; align-items: center; gap: 24px; }
+.logo { width: 92px; height: 92px; flex: none; }
+.lead { color: var(--muted); font-size: 18px; margin-top: 8px; max-width: 60ch; }
+ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+li { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
+li > img { width: 30px; height: 30px; color: var(--accent); flex: none; }
+.words { gap: 4px; }
+.words p { color: var(--muted); font-size: 15px; max-width: 62ch; }
+li .soft { flex: none; }
+.plain { display: none; }
+:root:not([helper]) .plain { display: block; }
+:root:not([helper]) :is(.looks, li .soft) { display: none; }
+.looks { display: flex; gap: 4px; padding: 5px; border-radius: 24px; background: var(--sunk); flex: none; }
+.looks button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 16px; border-radius: 20px; font-weight: 600; }
+.looks button[aria-checked="true"] { background: var(--card); box-shadow: 0 1px 4px var(--shade); color: var(--accent); }
+.looks img { width: 18px; height: 18px; }
+.kept { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 22px; padding: 8px 4px; align-items: start; }
+.kept div { display: grid; grid-template-columns: 24px 1fr; gap: 0 10px; align-items: center; }
+.kept img { width: 22px; height: 22px; color: var(--good); }
+.kept span { grid-column: 2; color: var(--muted); font-size: 14.5px; }
+.go-on { display: inline-flex; align-items: center; height: 52px; border-radius: 26px; text-decoration: none; font-size: 17px; }
+.done { color: var(--good) !important; }
+.fine { color: var(--muted); font-size: 13.5px; max-width: 84ch; }
+@media (max-width: 760px) { li { flex-wrap: wrap; } .words { flex: 1 1 70%; } li .soft, .looks { margin-inline-start: 48px; } }

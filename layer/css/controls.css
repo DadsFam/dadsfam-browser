@@ -1,0 +1,37 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+ * distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* Tick boxes and round choices, drawn by us instead of by the engine. Used in the window and in the browser's pages.
+ * With a high-contrast theme the computer's own ones stay. */
+
+@media not (forced-colors) {
+  :where(.checkbox-check, .radio-check, input:is([type="checkbox"], [type="radio"]):not(.reveal-password-checkbox, [class*="toggle"])) {
+    appearance: none !important;
+    box-sizing: border-box !important;
+    flex: none !important;
+    width: 20px !important;
+    height: 20px !important;
+    border: 1.5px solid light-dark(#8499c2, #6f87bb) !important;
+    border-radius: 7px !important;
+    background: light-dark(#ffffff, #101b38) center / 15px no-repeat !important;
+    -moz-context-properties: fill, fill-opacity !important;
+    fill: var(--df-on-accent) !important;
+    fill-opacity: 1 !important;
+  }
+  .radio-check, input[type="radio"] { border-radius: 50% !important; }
+  :is(checkbox, radio, label):hover > :is(.checkbox-check, .radio-check, input:is([type="checkbox"], [type="radio"]):not(.reveal-password-checkbox, [class*="toggle"])) { border-color: var(--df-accent) !important; }
+  .checkbox-check[checked], input[type="checkbox"]:checked:not(.reveal-password-checkbox, [class*="toggle"]) {
+    border-color: var(--df-accent) !important;
+    background-color: var(--df-accent) !important;
+    background-image: url("chrome://global/skin/icons/check.svg") !important;
+  }
+  input[type="checkbox"]:indeterminate:not(.reveal-password-checkbox, [class*="toggle"]) {
+    border-color: var(--df-accent) !important;
+    background-color: var(--df-accent) !important;
+    background-image: linear-gradient(var(--df-on-accent), var(--df-on-accent)) !important;
+    background-size: 10px 2.5px !important;
+  }
+  .radio-check[selected], input[type="radio"]:checked { border: 6px solid var(--df-accent) !important; background-color: var(--df-on-accent) !important; }
+  :is(checkbox, radio)[disabled] > :is(.checkbox-check, .radio-check), input:is([type="checkbox"], [type="radio"]):disabled { opacity: .5 !important; }
+  input:is([type="checkbox"], [type="radio"]):focus-visible, :is(checkbox, radio):focus-visible > :is(.checkbox-check, .radio-check) { outline: 2px solid var(--df-accent) !important; outline-offset: 2px !important; }
+}

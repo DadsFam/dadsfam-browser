@@ -1,0 +1,141 @@
+# Words of ours for words of the engine. One per line: file pattern, the words now, the new words. See src/brand.h.
+# Only lines whose words are really there do anything. Both spellings are listed, because the engine falls back to
+# American English for texts that have no British translation yet.
+*/toolkit/branding/brandings.ftl	= Firefox View	= Tab View
+*/toolkit/branding/brandings.ftl	= Firefox Labs	= DadsFam Labs
+*/toolkit/branding/brandings.ftl	= Firefox Suggest	= Smart Suggestions
+*/toolkit/branding/brandings.ftl	= Firefox Home	= DadsFam Home
+*/toolkit/branding/brandings.ftl	= Firefox Screenshots	= Screenshots
+*/toolkit/branding/brandings.ftl	= Firefox Translations	= Translations
+*/toolkit/branding/brandings.ftl	= Firefox Profiler	= Profiler
+*/toolkit/branding/brandings.ftl	= Firefox Monitor	= Monitor
+*/toolkit/branding/brandings.ftl	= Firefox Send	= Send
+*/toolkit/branding/brandings.ftl	= Firefox Relay	= Email masks
+*/toolkit/branding/brandings.ftl	= Firefox Enterprise	= Enterprise
+*appstrings.properties	Firefox	DadsFam Browser
+*/toolkit/about/aboutAddons.ftl	a selection Firefox	a selection Mozilla
+*/toolkit/about/aboutAddons.ftl	Firefox only recommends	Mozilla only recommends
+*/toolkit/about/aboutAddons.ftl	Build your own theme with Firefox Color.	Build your own theme.
+*/toolkit/about/aboutAddons.ftl	Build your own theme with Firefox Colour.	Build your own theme.
+*/browser/aboutDialog.ftl	{ -brand-short-name } is designed by <label	{ -brand-short-name } is made by DadsFam in Cape Town, on the open source engine by <label
+*/browser/aboutDialog.ftl	Updates disabled by your organization	Security updates install by themselves
+*/browser/preferences/preferences.ftl	Updates disabled by your organization	Security updates install by themselves
+*/browser/preferences/preferences.ftl	Your browser is being managed by your organization.	DadsFam keeps a few safety settings locked for you.
+*/browser/appmenu.ftl	Your browser is being managed by your organization.	DadsFam keeps a few safety settings locked for you.
+*/toolkit/about/aboutAddons.ftl	Some permissions are managed by your organization.	Some permissions are set by DadsFam.
+*/browser/aboutDialog.ftl	Updates disabled by your organisation	Security updates install by themselves
+*/browser/preferences/preferences.ftl	Updates disabled by your organisation	Security updates install by themselves
+*/browser/preferences/preferences.ftl	Your browser is being managed by your organisation.	DadsFam keeps a few safety settings locked for you.
+*/browser/appmenu.ftl	Your browser is being managed by your organisation.	DadsFam keeps a few safety settings locked for you.
+*/toolkit/about/aboutAddons.ftl	Some permissions are managed by your organisation.	Some permissions are set by DadsFam.
+*/browser/appExtensionFields.ftl	=Firefox Alpenglow	=Alpenglow
+*/browser/appExtensionFields.ftl	= Firefox Alpenglow	= Alpenglow
+*/browser/policies/policies-descriptions.ftl	the Firefox Screenshots feature	the screenshots feature
+*/browser/profile/default-bookmarks.ftl	= Mozilla Firefox	= About the engine
+*/browser/profile/default-bookmarks.ftl	Customize Firefox	Make it yours
+*/browser/profile/default-bookmarks.ftl	Customise Firefox	Make it yours
+*/toolkit/about/aboutTelemetry.ftl	Firefox Data Documentation	Mozilla's data documentation
+*/toolkit/about/aboutTelemetry.ftl	Firefox Telemetry client documentation	Mozilla's telemetry client documentation
+*/devtools/client/*	the Firefox Profiler	the profiler
+*/devtools/client/*	Firefox DevTools	Developer tools
+*/devtools/client/*	Firefox Snapshots	Snapshots
+*/devtools/client/*	multi-process Firefox	the multi-process browser
+*/browser/preferences/preferences.ftl	= Account and synchronisation	= Account and sync
+*/browser/preferences/preferences.ftl	= Account and synchronization	= Account and sync
+*/browser/preferences/preferences.ftl	= Account and syncing	= Account and sync
+*/browser/preferences/preferences.ftl	Psst, { -brand-short-name } isn’t your default.	Links in your mail and other programs open in another browser.
+*/browser/preferences/preferences.ftl	{ -brand-short-name } is your default browser. Good choice.	{ -brand-short-name } is your main browser. Links open here.
+*/browser/preferences/preferences.ftl	    .label = Make default	    .label = Choose { -brand-short-name }
+*/browser/preferences/preferences.ftl	    .label = Default browser	    .label = Main browser
+*/browser/preferences/preferences.ftl	Always check if { -brand-short-name } is your default browser	Always check if { -brand-short-name } is your main browser
+
+# The engine's own names for what DadsFam calls in plain words
+*.ftl	= Enhanced Tracking Protection	= Tracker blocking
+*.ftl	Enhanced Tracking Protection	tracker blocking
+*.ftl	Tracker blocking: Always On	Tracker blocking: always on
+*.ftl	= Protections Dashboard	= Privacy report
+*/browser/*.ftl	View your personalised protections dashboard	See your privacy report
+*/browser/*.ftl	View your personalized protections dashboard	See your privacy report
+*.ftl	Reader View	Reading view
+
+# The About window and the Help menus: DadsFam's help page and privacy words, and plainly whose terms the engine's are
+*/browser/aboutDialog.js	openHelpLink("firefox-help");	openTrustedLinkIn("resource://dadsfam/help.html", "tab");
+*/browser/browser-menubar.js	openHelpLink("firefox-help");	openTrustedLinkIn("resource://dadsfam/help.html", "tab");
+*/customizableui/panelUI.js	openHelpLink("firefox-help");	openTrustedLinkIn("resource://dadsfam/help.html", "tab");
+*/browser/aboutDialog.xhtml	href="https://www.mozilla.org/privacy/firefox/?utm_source=firefox-browser&#38;utm_medium=firefox-desktop&#38;utm_campaign=about-dialog"	href="resource://dadsfam/help.html#privacy"
+*/browser/aboutDialog.ftl	bottom-links-privacy = Privacy Notice	bottom-links-privacy = What leaves your computer
+*/browser/aboutDialog.ftl	bottom-links-terms = Terms of Use	bottom-links-terms = Mozilla's terms for the engine
+
+# The passwords page: no "sign in to synchronise" banner or steps for people who don't use Sync
+*/aboutlogins/components/fxaccounts-button.mjs	this.hidden = !state.fxAccountsEnabled;	this.hidden = !state.fxAccountsEnabled || !state.loggedIn;
+*/aboutlogins/aboutLogins.html	<li data-l10n-id="login-intro-instructions-fxa2"></li>	<li hidden data-l10n-id="login-intro-instructions-fxa2"></li>
+*/aboutlogins/aboutLogins.html	<li data-l10n-id="login-intro-instructions-fxa-settings"></li>	<li hidden data-l10n-id="login-intro-instructions-fxa-settings"></li>
+*/aboutlogins/aboutLogins.html	<li data-l10n-id="login-intro-instructions-fxa-passwords-help">	<li hidden data-l10n-id="login-intro-instructions-fxa-passwords-help">
+
+# Settings: Sync is there for people who want it, and says honestly whose account it uses
+*/browser/preferences/preferences.ftl	    .description = Sign in and keep your data private, encrypted and instantly accessible everywhere you use { -brand-short-name }.	    .description = Optional. Keeps bookmarks, passwords and tabs the same on your other computers, and in Firefox on a phone. It uses a free Mozilla account; everything is encrypted before it leaves this computer.
+*/browser/preferences/preferences.ftl	    .description = Sign in and keep your data private, encrypted, and instantly accessible everywhere you use { -brand-short-name }.	    .description = Optional. Keeps bookmarks, passwords and tabs the same on your other computers, and in Firefox on a phone. It uses a free Mozilla account; everything is encrypted before it leaves this computer.
+*/browser/preferences/preferences.ftl	    .label = Sign in to your account to start synchronising	    .label = Sign in with a Mozilla account to start syncing
+*/browser/preferences/preferences.ftl	    .label = Sign in to your account to start syncing	    .label = Sign in with a Mozilla account to start syncing
+
+# The engine's accent family is violet. Ours is blue, step for step as light or dark, so that everything painted with it follows.
+*/global/design-system/tokens-shared.css	--color-violet-0: #f5ecff;	--color-violet-0: #edf4ff;
+*/global/design-system/tokens-shared.css	--color-violet-10: #eaddff;	--color-violet-10: #dbe7ff;
+*/global/design-system/tokens-shared.css	--color-violet-20: #d4c1ff;	--color-violet-20: #b9d1ff;
+*/global/design-system/tokens-shared.css	--color-violet-30: #b89cff;	--color-violet-30: #8ab4ff;
+*/global/design-system/tokens-shared.css	--color-violet-40: #9871ff;	--color-violet-40: #5b95f5;
+*/global/design-system/tokens-shared.css	--color-violet-50: #764edd;	--color-violet-50: #1b62d6;
+*/global/design-system/tokens-shared.css	--color-violet-60: #5939a8;	--color-violet-60: #1550b3;
+*/global/design-system/tokens-shared.css	--color-violet-70: #3e2976;	--color-violet-70: #123f8c;
+*/global/design-system/tokens-shared.css	--color-violet-80: #271c48;	--color-violet-80: #0e2a5c;
+*/global/design-system/tokens-shared.css	--color-violet-90: #161423;	--color-violet-90: #0a1837;
+*/global/design-system/tokens-shared.css	--color-violet-desaturated-0: #f2f0f8;	--color-violet-desaturated-0: #f1f4fb;
+*/global/design-system/tokens-shared.css	--color-violet-desaturated-10: #e7e1f8;	--color-violet-desaturated-10: #e1e8f5;
+*/global/design-system/tokens-shared.css	--color-violet-desaturated-20: #d2c8ec;	--color-violet-desaturated-20: #c7d3ea;
+*/global/design-system/tokens-shared.css	--color-violet-desaturated-30: #b6aad9;	--color-violet-desaturated-30: #a5b6d8;
+*/global/design-system/tokens-shared.css	--color-violet-desaturated-40: #9687c0;	--color-violet-desaturated-40: #8296bf;
+*/global/design-system/tokens-shared.css	--color-violet-desaturated-50: #75669f;	--color-violet-desaturated-50: #5f749f;
+*/global/design-system/tokens-shared.css	--color-violet-desaturated-60: #584a7d;	--color-violet-desaturated-60: #47597f;
+*/global/design-system/tokens-shared.css	--color-violet-desaturated-70: #3e315f;	--color-violet-desaturated-70: #2f3f63;
+*/global/design-system/tokens-shared.css	--color-violet-desaturated-80: #281d44;	--color-violet-desaturated-80: #1c2946;
+*/global/design-system/tokens-shared.css	--color-violet-desaturated-90: #180e30;	--color-violet-desaturated-90: #0f1930;
+# Here the colour means something (which kind of tracker), so it stays apart from the blue one.
+*/browser/protections.css	--social-color: var(--color-violet-50);	--social-color: #8459e0;
+*/browser/protections.css	--social-highlight-color: var(--color-violet-60);	--social-highlight-color: #6a3fc4;
+*/browser/protections.css	--social-highlight-color: var(--color-violet-50);	--social-highlight-color: #a68bff;
+# The PDF reader
+*/pdfjs/content/web/viewer.css	--body-bg-color: light-dark(var(--color-gray-15), var(--color-gray-85));	--body-bg-color: light-dark(#dde6f4, #0a1329);
+*/pdfjs/content/web/viewer.css	--toolbar-bg-color: var(--toolbar-background-color);	--toolbar-bg-color: light-dark(#ffffff, #101b38);
+*/pdfjs/content/web/viewer.css	--sidebar-toolbar-bg-color: var(--toolbar-background-color);	--sidebar-toolbar-bg-color: light-dark(#f3f6fc, #0c1630);
+*/pdfjs/content/web/viewer.css	--dropdown-btn-bg-color: var(--button-background-color);	--dropdown-btn-bg-color: light-dark(#e6edf9, #22335e);
+*/pdfjs/content/web/viewer.css	--dropdown-btn-border: 1px solid var(--border-color-interactive);	--dropdown-btn-border: 1px solid light-dark(#c3d0e8, #34497d);
+*/pdfjs/content/web/viewer.css	--field-bg-color: var(--background-color-box);	--field-bg-color: light-dark(#ffffff, #14213f);
+*/pdfjs/content/web/viewer.css	--field-border-color: var(--border-color-interactive);	--field-border-color: light-dark(#b5c4e0, #3b5290);
+*/pdfjs/content/web/viewer.css	--doorhanger-bg-color: var(--background-color-box);	--doorhanger-bg-color: light-dark(#ffffff, #152449);
+*/pdfjs/content/web/viewer.css	--message-bar-bg-color: var(--background-color-box);	--message-bar-bg-color: light-dark(#edf3fe, #152449);
+*/pdfjs/content/web/viewer.css	--main-color: var(--text-color);	--main-color: light-dark(#14213d, #eaf0ff);
+*/pdfjs/content/web/viewer.css	--toolbar-border-color: var(--border-color-deemphasized);	--toolbar-border-color: light-dark(#d9e2f2, #22325c);
+*/pdfjs/content/web/viewer.css	--separator-color: var(--border-color-deemphasized);	--separator-color: light-dark(#d9e2f2, #2b3c6b);
+*/pdfjs/content/web/viewer.css	--doorhanger-border-color: var(--border-color-deemphasized);	--doorhanger-border-color: light-dark(#d9e2f2, #2b3c6b);
+# Behind the sheets of paper in the print preview
+*/res/ua.css	background: #606060 linear-gradient(#606060, #8a8a8a) fixed;	background: #8a9dc0;
+# ...and the plain surfaces it takes from the engine
+*/pdfjs/content/web/viewer.css	--toolbar-icon-bg-color: var(--toolbarbutton-icon-fill);	--toolbar-icon-bg-color: var(--toolbarbutton-icon-fill); --background-color-box: light-dark(#ffffff, #14213f); --button-background-color: light-dark(#e6edf9, #22335e); --button-background-color-hover: light-dark(#d8e3f6, #2b3f72); --button-background-color-active: light-dark(#c8d7f1, #344a85); --select-background-color: light-dark(#ffffff, #22335e);
+
+# Menus, buttons and switches in sentence case, like our own menu (see src/brand.c). These names keep their capital.
+*/browser/*.ftl	@sentence-case	Google Bing Wikipedia Amazon Windows Linux Mac Microsoft Apple Android Bluetooth Wi-Fi Firefox Mozilla Pocket English Ctrl Alt Shift Esc DadsFam_Browser AdsOff_Shield Cape_Town South_Africa Global_Privacy_Control Domain_Name_System Encrypted_Client_Hello Data_Loss_Prevention Resist_Fingerprinting Media_Feature_Pack Internet_Explorer Edge Chrome Chromium Opera Safari Brave Vivaldi Yandex Whale Canary Beta Dev Legacy Nightly Developer_Edition Bitwarden LastPass Dashlane KeePass Proton_Pass Keeper RoboForm Enpass NordPass Ecosia Qwant Startpage Mojeek Yahoo Baidu Naver Seznam Facebook Twitter Instagram Reddit Wayland Ubuntu Fedora Claude Gemini Perplexity Vibe Scout Kayak Commons Finder Dock Aires Angeles Diego Francisco Janeiro Kong Lumpur Chi Minh York Petersburg Paulo City Borealis Earth Celsius Fahrenheit January February March April June July August September October November December Monday Tuesday Wednesday Thursday Friday Saturday Sunday Tab-View
+*/toolkit/*.ftl	@sentence-case	Google Bing Wikipedia Amazon Windows Linux Mac Microsoft Apple Android Bluetooth Wi-Fi Firefox Mozilla Pocket English Ctrl Alt Shift Esc DadsFam_Browser AdsOff_Shield Cape_Town South_Africa Global_Privacy_Control Domain_Name_System Encrypted_Client_Hello Data_Loss_Prevention Resist_Fingerprinting Media_Feature_Pack Internet_Explorer Edge Chrome Chromium Opera Safari Brave Vivaldi Yandex Whale Canary Beta Dev Legacy Nightly Developer_Edition Bitwarden LastPass Dashlane KeePass Proton_Pass Keeper RoboForm Enpass NordPass Ecosia Qwant Startpage Mojeek Yahoo Baidu Naver Seznam Facebook Twitter Instagram Reddit Wayland Ubuntu Fedora Claude Gemini Perplexity Vibe Scout Kayak Commons Finder Dock Aires Angeles Diego Francisco Janeiro Kong Lumpur Chi Minh York Petersburg Paulo City Borealis Earth Celsius Fahrenheit January February March April June July August September October November December Monday Tuesday Wednesday Thursday Friday Saturday Sunday
+# "Windows" that are the browser's own windows, not the computer's
+*/browser/*.ftl	= Recently closed Windows	= Recently closed windows
+*/browser/miniWindow.ftl	mini Windows	mini windows
+*/browser/aiWindow.ftl	classic Windows	classic windows
+*/browser/*.ftl	= Reopen all Windows	= Reopen all windows
+*/browser/*.ftl	Sharing Windows with	Sharing windows with
+*/browser/*.ftl	for private Windows	for private windows
+# An access key that isn't in its words shows as "(X)" behind them
+*/browser/tabContextMenu.ftl	.label = Close duplicate tabs\n    .accesskey = x	.label = Close duplicate tabs\n    .accesskey = u
+*/browser/tabContextMenu.ftl	.label = Duplicate tabs\n    .accesskey = x	.label = Duplicate tabs\n    .accesskey = u
+# British spelling where Mozilla's en-GB words still say gray
+*/browser/*.ftl	= Gray	= Grey
+*/browser/*.ftl	Apply gray theme	Apply grey theme
+*/toolkit/*.ftl	= Gray	= Grey

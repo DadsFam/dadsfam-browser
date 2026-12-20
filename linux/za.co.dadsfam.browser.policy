@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>DadsFam</vendor>
+  <vendor_url>https://www.dadsfam.co.za/</vendor_url>
+  <action id="za.co.dadsfam.browser.update-engine">
+    <description>Install the DadsFam Browser engine</description>
+    <message>DadsFam Browser needs your password once to install its secure engine from Mozilla.</message>
+    <icon_name>dadsfam-browser</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/dadsfam-browser/update-engine</annotate>
+  </action>
+  <action id="za.co.dadsfam.browser.install-update">
+    <description>Install a DadsFam Browser update</description>
+    <message>DadsFam Browser needs your password to install its update. The update was checked against DadsFam's signature.</message>
+    <icon_name>dadsfam-browser</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/dadsfam-browser/install-update</annotate>
+  </action>
+</policyconfig>

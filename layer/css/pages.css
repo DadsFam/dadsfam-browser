@@ -1,0 +1,361 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+ * distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* The engine's own pages (settings, add-ons, passwords, error pages...) in our colours and shapes.
+ *
+ * This sheet is loaded in every page process, so everything in it sits inside a condition on the address: only pages of
+ * the browser itself, never a website. about:blank is left out on purpose, because websites use it for their own frames.
+ * Rules here also reach into the engine's building blocks (shadow trees), which is why some name a bare class. */
+
+@-moz-document regexp("about:(?!blank|srcdoc|reader).*"), url-prefix("view-source:") {
+/*@include colours.css*/
+/*@include controls.css*/
+}
+
+/* ---- every page: the ground with two far rings of the logo, pill buttons, quiet lines ---- */
+
+@-moz-document regexp("about:(?!blank|srcdoc|reader|mozilla|logo).*") {
+  @media not (forced-colors) {
+    :root, :host {
+      --df-page: light-dark(#f6f9ff, #101b38);
+      --df-ring: light-dark(#3d8bfd14, #3d8bfd1c);
+      --df-ground:
+        radial-gradient(circle at calc(100% - 60px) 20px, transparent 235.5px, var(--df-ring) 236px, var(--df-ring) 310px, transparent 310.5px) 0 0 / 100% 100% no-repeat fixed,
+        radial-gradient(circle at -20px calc(100% + 20px), transparent 175.5px, var(--df-ring) 176px, var(--df-ring) 230px, transparent 230.5px) 0 0 / 100% 100% no-repeat fixed,
+        var(--df-page) none fixed;
+    }
+    :root:root {
+      --background-color-canvas: var(--df-page) !important;
+      --background-color-box: light-dark(#ffffff, #192850) !important;
+      --background-color-box-info: light-dark(#edf3fe, #14213f) !important;
+      --border-color: var(--df-line-strong) !important;
+
+      --button-background-color: light-dark(#e6edf9, #2a3d70) !important;
+      --button-background-color-hover: light-dark(#d8e3f6, #344a85) !important;
+      --button-background-color-active: light-dark(#c8d7f1, #3f5797) !important;
+      --button-background-color-primary-disabled: light-dark(#8fb0e8, #43639f) !important;
+      --button-text-color-primary-disabled: light-dark(#ffffff, #d5e3ff) !important;
+      --button-border-radius: 20px !important;
+      --button-min-height: 38px !important;
+
+      --card-background-color: light-dark(#ffffff, #192850) !important;
+      --card-border-color: var(--df-line) !important;
+      --card-border-radius: 20px !important;
+      --card-border-radius-compact: 16px !important;
+      --card-box-shadow: var(--df-shadow-small) !important;
+      --card-box-shadow-hover: 0 8px 26px light-dark(rgba(20, 40, 90, .16), rgba(0, 0, 0, .45)) !important;
+
+      --box-border-color: var(--df-line) !important;
+      --box-border-radius: 14px !important;
+      --box-icon-fill: var(--df-accent-text) !important;
+      --input-background-color: light-dark(#ffffff, #14213f) !important;
+      --input-min-height: 40px !important;
+      --input-border-radius: 12px !important;
+      --input-search-border-radius: 22px !important;
+      --select-border-radius: 20px !important;
+
+      --table-background-color: light-dark(#ffffff, #192850) !important;
+      --table-border-color: var(--df-line) !important;
+      --table-header-background-color: light-dark(#e6edf9, #22335e) !important;
+      --table-header-text-color: var(--df-text) !important;
+      --table-row-background-color: transparent !important;
+      --table-row-background-color-alternate: light-dark(#f1f5fd, #16244a) !important;
+      --dialog-border-radius: 22px !important;
+    }
+    @media not (prefers-contrast) {
+      :root:root { --select-border-color: transparent !important; }
+    }
+    @media screen {
+      :root { background: var(--df-ground) !important; }
+    }
+    ::selection { background-color: light-dark(#bcd6ff, #2f569e); color: inherit; }
+  }
+
+  /* a side menu: a card of its own, every sign on a small tile */
+  moz-page-nav {
+    --page-nav-margin-inline-start: 24px !important;
+    --page-nav-margin-block-start: 4px !important;
+    --page-nav-gap: 12px !important;
+    --page-nav-button-gap: 3px !important;
+    --page-nav-button-padding: 6px 12px 6px 7px !important;
+    --page-nav-button-padding-small: 6px !important;
+    --page-nav-button-border-radius: 15px !important;
+    --page-nav-button-border-radius-focused: 15px !important;
+    --page-nav-button-indicator-width: 0px !important;
+    --page-nav-heading-logo-size: 34px !important;
+    --page-nav-border-color: var(--df-line) !important;
+    --page-nav-hr-background-color: var(--df-line) !important;
+    box-sizing: border-box !important;
+    top: 24px !important;
+    height: calc(100vh - 48px) !important;
+    margin-block: 24px !important;
+    padding: 16px 10px 12px 14px !important;
+    border: 1px solid var(--df-line) !important;
+    border-radius: 22px !important;
+    background: var(--card-background-color) !important;
+    box-shadow: var(--df-shadow-small) !important;
+    @media not (forced-colors) {
+      --page-nav-button-background-color-selected: var(--df-accent-soft) !important;
+      --page-nav-button-background-color-hover: var(--df-hover) !important;
+      --page-nav-button-text-color-selected: var(--df-accent-text) !important;
+    }
+  }
+  .page-nav-icon {
+    box-sizing: content-box !important;
+    padding: 8px !important;
+    border-radius: 11px !important;
+    background: var(--df-accent-soft) !important;
+    color: var(--df-accent-text) !important;
+  }
+  button[selected] > .page-nav-icon { background: var(--df-accent) !important; color: var(--df-on-accent) !important; }
+  .page-nav-heading-wrapper { margin-block: 2px 6px !important; gap: 10px !important; }
+  .page-nav-heading-wrapper > .logo { margin-inline-start: 6px !important; }
+  .page-nav-heading { font-size: 22px !important; letter-spacing: -.01em; }
+
+  /* plain information pages: one centred card */
+  body.wide-container {
+    box-sizing: border-box !important;
+    width: min(1100px, 100% - 64px) !important;
+    min-height: 0 !important;
+    margin: 32px auto 48px !important;
+    padding: 36px 44px !important;
+    border: 1px solid var(--df-line) !important;
+    border-radius: 26px !important;
+    background: var(--card-background-color) !important;
+    box-shadow: var(--df-shadow-small) !important;
+  }
+  table { border-radius: 14px !important; border-spacing: 0 !important; overflow: clip; }
+  h1 { letter-spacing: -.01em; }
+}
+
+/* pages of plain text that have no box of their own */
+@-moz-document url-prefix("about:about"), url-prefix("about:license"), url-prefix("about:credits"), url-prefix("about:unloads"), url-prefix("about:buildconfig"),
+  url-prefix("about:crashes"), url-prefix("about:studies"), url-prefix("about:rights"), url-prefix("about:compat"), url-prefix("about:webauthn"), url-prefix("about:sync-log") {
+  body {
+    display: block !important;
+    box-sizing: border-box !important;
+    width: min(1100px, 100% - 64px) !important;
+    min-height: 0 !important;
+    margin: 32px auto 48px !important;
+    padding: 36px 44px !important;
+    border: 1px solid var(--df-line) !important;
+    border-radius: 26px !important;
+    background: var(--card-background-color) !important;
+    box-shadow: var(--df-shadow-small) !important;
+  }
+  body > .container { max-width: none !important; }
+}
+
+@-moz-document url-prefix("about:policies") {
+  moz-page-nav { flex: none; width: 250px; }
+  .main-content { margin: 24px !important; padding: 12px 22px 22px !important; border: 1px solid var(--df-line); border-radius: 22px; background: var(--card-background-color); box-shadow: var(--df-shadow-small); }
+}
+
+@-moz-document url-prefix("about:keyboard") {
+  body { max-width: 1180px; margin-inline: auto !important; padding-inline: 32px !important; }
+}
+
+/* ---- Settings ---- */
+
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+  /* AI is switched off and locked, these two only advertise other products, "home" is about the engine's own start page (ours
+     has its own settings), and the recommendations are switched off for good */
+  #category-ai-features, #category-more-from-mozilla, #category-experimental,
+  [data-category="paneAi"], [data-category="paneMoreFromMozilla"],
+  setting-group[groupid="browserIcon"], setting-group[groupid="aiFeatures"], setting-group[groupid="backup"],
+  setting-group[groupid="home"], setting-group[groupid="recommendations"], #promoLinks { display: none !important; }
+
+  /* The engine's own update box: its updates are off, because DadsFam's bring the engine too. Our card stands in its place.
+     Its newsletter and its help button are Mozilla's; our help page links to Mozilla's help where it applies. */
+  setting-group[groupid="updates"], setting-group[groupid="newsletter"], setting-group[groupid="support"], #helpButton { display: none !important; }
+  /* Mozilla's own VPN (switched off), and switches for reports to Mozilla that are locked off: nothing to choose there */
+  setting-group[groupid="ipprotection"], [data-category="paneVpnSiteRules"], setting-group[groupid="dataCollection"] { display: none !important; }
+  /* Mozilla's email masks (a product of theirs, switched off), and link previews (made for their AI summaries) */
+  #setting-control-relayIntegration, #setting-control-linkPreviewEnabled { display: none !important; }
+
+  .df-update-card { display: grid; gap: 12px; margin-block: 6px 22px; padding: 22px 26px; border: 1px solid var(--df-line);
+    border-radius: 22px; background: var(--card-background-color); box-shadow: var(--df-shadow-small); }
+  .df-update-head { display: flex; align-items: center; gap: 16px; }
+  .df-update-logo { width: 52px; height: 52px; flex: none; }
+  .df-update-names { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .df-update-title { font-size: 1.35em; font-weight: 650; letter-spacing: -.01em; line-height: 1.25; }
+  .df-update-engine { color: var(--text-color-deemphasized); }
+  .df-update-status { margin: 0; font-size: 1.05em; }
+  .df-update-card[data-kind="new"] .df-update-status { color: var(--df-accent-text); font-weight: 600; }
+  .df-update-card[data-kind="warn"] .df-update-status { font-weight: 600; }
+  .df-update-progress { width: 100%; height: 8px; accent-color: var(--df-accent); }
+  .df-update-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+  .df-update-buttons:empty { display: none; }
+  .df-update-buttons > button { margin: 0 !important; min-height: 38px; padding-inline: 20px !important; border-radius: 19px !important; }
+  .df-update-every { display: flex; align-items: center; gap: 10px; width: fit-content; }
+  .df-update-every > input { margin: 0; width: 18px; height: 18px; accent-color: var(--df-accent); }
+  .df-update-fine { margin: 0; color: var(--text-color-deemphasized); font-size: .92em; max-width: 70ch; }
+
+  #categories { width: 282px !important; }
+  .main-content { padding-inline: 32px !important; padding-block-end: 48px !important; }
+  .pane-container { width: min(100%, 760px) !important; margin-inline: auto !important; }
+  #search-container { background: var(--df-ground) !important; padding-block: 24px 14px !important; flex-direction: column-reverse !important; gap: 10px !important; }
+  #searchInput { --input-min-height: 48px !important; --input-search-border-radius: 24px !important; --input-search-icon-size: 18px !important; font-size: 16px; }
+  moz-box-link[iconsrc$="organizational-unit.svg"] { --nav-notice-background-color: transparent !important; --nav-notice-text-color: var(--df-muted) !important; --box-border-color: transparent !important; --size-item-xlarge: 26px !important; margin-top: -4px; }
+  moz-page-header { --font-size-heading-xlarge: 28px !important; --font-size-heading-large: 28px !important; margin-block: 8px 4px; }
+  .heading > .icon { width: 24px !important; height: 24px !important; color: var(--df-accent-text) !important; }
+  legend > .icon { color: var(--df-accent-text) !important; }
+  setting-group { margin-bottom: 0 !important; }
+
+  @media (max-width: 950px) {
+    #categories { width: auto !important; --page-nav-margin-inline-start: 14px !important; padding: 12px 8px !important; }
+    .main-content { padding-inline: 18px !important; }
+  }
+}
+
+/* ---- Add-ons ---- */
+
+@-moz-document url-prefix("about:addons") {
+  :root { --sidebar-width: 306px !important; --page-main-content-width: 800px !important; --main-margin-start: 32px !important; --main-margin-end: 32px !important; }
+  #sidebar { overflow: visible !important; height: 100vh !important; }
+  .main-search, .main-heading { background: none !important; }
+  .sticky-container { background: var(--df-ground) !important; }
+  .sticky-container, #main, global-warnings { margin-inline: auto !important; width: calc(100% - 64px); }
+  .main-search { padding-top: 24px !important; justify-content: stretch !important; }
+  .main-search search-addons, .main-search moz-input-search { flex: 1 !important; width: auto !important; }
+  .main-search moz-input-search { --input-min-height: 48px !important; --input-search-border-radius: 24px !important; font-size: 16px; }
+  .search-label { color: var(--text-color-deemphasized); }
+  .main-heading h1, .header-name { font-size: 28px !important; }
+  .addon.card { --card-padding: 18px !important; }
+  moz-button.back-button { background-image: none !important; }
+  /* A shop window of the engine maker's own themes, which would carry our name. Themes people install show up above it. */
+  aboutaddons-themes-pickers { display: none !important; }
+  @media (max-width: 950px) { :root { --sidebar-width: 86px !important; --main-margin-start: 16px !important; --main-margin-end: 16px !important; } }
+}
+
+/* ---- Passwords ---- */
+
+@-moz-document url-prefix("about:logins") {
+  :root:root { --background-color-canvas: transparent !important; }
+  .intro, .empty-search-message { border: 0 !important; }
+  body { --sidebar-width: 340px !important; box-sizing: border-box; padding: 22px; column-gap: 20px; }
+  header { padding: 2px 6px 14px !important; background: none !important; }
+  login-list, login-item, login-intro {
+    border: 1px solid var(--df-line) !important;
+    border-radius: 22px !important;
+    background: var(--card-background-color) !important;
+    box-shadow: var(--df-shadow-small);
+  }
+  .meta { background: none !important; padding-inline: 18px !important; }
+  .listHeader { padding: 18px 18px 14px !important; gap: 10px !important; }
+  login-list-item, login-list-item.list-item { display: block !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+  :is(.login-list-item, .list-item):not(login-list-item) { margin: 2px 8px !important; padding: 10px 14px !important; border: 0 !important; border-radius: 14px !important; }
+  :is(.login-list-item, .list-item).selected:not(login-list-item) { background: var(--df-accent-soft) !important; }
+  .login-list-header { background: var(--card-background-color) !important; }
+  .container { padding: 24px 36px !important; }
+  .detail-grid input:read-only { font-size: 16px !important; }
+  @media (max-width: 830px) { body { --sidebar-width: 280px !important; padding: 14px; column-gap: 12px; } }
+}
+
+/* ---- Downloads ---- */
+
+@-moz-document url-prefix("about:downloads") {
+  #contentAreaDownloadsView { padding: 44px max(24px, (100% - 860px) / 2) !important; }
+  #contentAreaDownloadsView::before { content: "Downloads"; font-size: 30px; font-weight: 650; letter-spacing: -.01em; margin-bottom: 18px; }
+  #downloadsListBox {
+    margin: 0 !important;
+    border: 1px solid var(--df-line) !important;
+    border-radius: 22px !important;
+    background: var(--card-background-color) !important;
+    box-shadow: var(--df-shadow-small);
+    padding: 8px !important;
+  }
+  #downloadsListBox:empty { display: none !important; }
+  #downloadsListBox > richlistitem { border: 0 !important; border-radius: 14px !important; }
+  #downloadsListBox > richlistitem[selected] { background: var(--df-accent-soft) !important; color: var(--df-text) !important; }
+  #downloadsListBox > richlistitem[selected] .downloadDetails { color: var(--df-muted) !important; opacity: 1 !important; }
+  #downloadsListEmptyDescription {
+    margin: 0 !important;
+    padding: 220px 24px 44px !important;
+    border: 1px solid var(--df-line);
+    border-radius: 26px;
+    background: var(--card-background-color) url("chrome://global/skin/illustrations/kit-happy.svg") center 32px / 240px 180px no-repeat;
+    box-shadow: var(--df-shadow-small);
+    font-size: 17px !important;
+  }
+}
+
+/* ---- reading view: the same calm shapes; the reader's own paper colours stay ---- */
+
+@-moz-document url-prefix("about:reader") {
+  @media not (forced-colors) {
+    :root { --dark-theme-background: #101b38 !important; --dark-theme-foreground: #e9effc !important; }
+    body.light, body.sepia, body.gray, body.custom { --primary-color: #1b62d6 !important; --selected-background: rgba(31, 111, 235, .24) !important; }
+    body.light { --icon-fill: #33456b !important; --toolbar-border: rgba(22, 52, 107, .16) !important; --toolbar-button-background-hover: rgba(31, 111, 235, .12) !important; --toolbar-button-background-active: rgba(31, 111, 235, .2) !important; --popup-line: rgba(22, 52, 107, .14) !important; --popup-button-background: #eaf0fa !important; --visited-link-foreground: #5a3fb8 !important; }
+    body.dark { --primary-color: #6aa8ff !important; --icon-fill: #c3d3f3 !important; --toolbar-border: rgba(150, 185, 255, .2) !important; --toolbar-button-background-hover: rgba(122, 170, 255, .16) !important; --toolbar-button-background-active: rgba(122, 170, 255, .26) !important; --popup-background: #1b2a52 !important; --popup-line: rgba(150, 185, 255, .16) !important; --popup-button-background: #2a3d70 !important; --selected-background: rgba(106, 168, 255, .3) !important; --visited-link-foreground: #c0b1ff !important; }
+  }
+  .toolbar { border-radius: 22px !important; padding-block: 8px !important; padding-inline: 6px !important; width: 38px !important; background: var(--popup-background) !important; box-shadow: 0 8px 28px rgba(20, 40, 90, .16) !important; }
+  .toolbar-button { width: 38px !important; height: 38px !important; border-radius: 16px !important; margin: 2px 0 !important; background-size: 18px !important; }
+  .dropdown-popup { border-radius: 20px !important; box-shadow: 0 14px 44px rgba(10, 24, 60, .24) !important; }
+}
+
+/* ---- something went wrong: no page, no connection, not safe ---- */
+
+@-moz-document url-prefix("about:neterror"), url-prefix("about:certerror"), url-prefix("about:httpsonlyerror"), url-prefix("about:blocked"),
+  url-prefix("about:sessionrestore"), url-prefix("about:welcomeback"), url-prefix("about:tabcrashed"), url-prefix("about:restartrequired"),
+  url-prefix("about:framecrashed"), url-prefix("about:config"), url-prefix("about:robots"), url-prefix("about:restricted") {
+  body { justify-content: center !important; padding: 24px !important; }
+  body > .container, body > .description-wrapper, .felt-privacy-container {
+    box-sizing: border-box !important;
+    width: min(680px, 100%) !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: auto !important;
+    padding: 38px 46px !important;
+    border: 1px solid var(--df-line) !important;
+    border-radius: 28px !important;
+    background: var(--card-background-color) !important;
+    box-shadow: 0 14px 44px light-dark(rgba(20, 40, 90, .12), rgba(0, 0, 0, .35)) !important;
+  }
+  .title { margin: 0 0 4px !important; padding: 62px 0 0 !important; background-position: 0 0 !important; background-size: 48px !important; min-height: 0 !important; fill: var(--df-accent) !important; }
+  .title:is(:-moz-locale-dir(rtl), :dir(rtl)) { background-position: 100% 0 !important; }
+  .title-text { font-size: 28px !important; line-height: 1.25 !important; padding: 0 !important; }
+
+  .tab-list-tree-container { display: block !important; flex: none !important; }
+
+  .felt-privacy-container { flex-direction: column !important; align-items: center !important; }
+  .felt-privacy-container > .container { width: 100% !important; }
+  .felt-privacy-container h1 { text-align: center; font-size: 28px !important; margin: 4px 0 12px !important; }
+  .felt-privacy-container .img-container > img { width: 220px !important; margin: 0 !important; }
+  .felt-privacy-container #error-intro { text-align: center; }
+  .felt-privacy-container :is(moz-button-group, .search-cta-buttons) { display: flex !important; justify-content: center !important; margin-block: 18px 6px !important; }
+  net-error-card { display: block; width: min(680px, 100%) !important; margin: auto !important; }
+  .advanced-container { margin-top: 24px; padding: 18px 22px; border-radius: 18px; background: var(--background-color-box-info); }
+  .button-container { display: flex !important; flex-wrap: wrap; gap: 10px; }
+  .button-container > button { margin-inline: 0 !important; min-height: 42px; padding-inline: 22px !important; border-radius: 21px !important; }
+}
+
+/* a dangerous site must not look like the rest of the browser */
+@-moz-document url-prefix("about:blocked") {
+  @media not (forced-colors) {
+    :root:root {
+      color-scheme: dark;
+      --df-page: #5d0f1c !important;
+      --df-ring: #ffffff0d !important;
+      --card-background-color: #7b1a29 !important;
+      --text-color: #ffffff !important;
+      --link-color: #ffffff !important;
+      --button-text-color: #ffffff !important;
+      --button-background-color: #ffffff26 !important;
+      --button-background-color-hover: #ffffff3d !important;
+      --button-background-color-active: #ffffff52 !important;
+      --button-background-color-primary: #ffffff !important;
+      --button-background-color-primary-hover: #ffe4e6 !important;
+      --button-background-color-primary-active: #ffccd1 !important;
+      --button-text-color-primary: #5d0f1c !important;
+      --button-text-color-primary-hover: #5d0f1c !important;
+      --button-text-color-primary-active: #5d0f1c !important;
+    }
+    body > .container { border-color: #ffffff2e !important; }
+    .title { fill: #ffffff !important; }
+    #errorDescriptionContainer { position: static !important; margin: 22px 0 0 !important; }
+    .error-description { background: #ffffff1f !important; color: #ffffff !important; border-radius: 18px; max-width: none !important; padding: 18px 22px !important; border: 0 !important; box-shadow: none !important; }
+    .error-description > p { padding: 0 0 8px !important; }
+    .error-description a { color: #ffffff !important; }
+  }
+}

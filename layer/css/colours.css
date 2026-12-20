@@ -1,0 +1,188 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+ * distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* The DadsFam colours, and what they mean for the engine's own design variables. Every built-in window and page of the
+ * engine is painted from those variables, so this one file reaches all of them. */
+
+:root, :host {
+  --df-window: light-dark(#e9eff9, #0a1329);
+  --df-card: light-dark(#ffffff, #101b38);
+  --df-field: light-dark(#ffffff, #16244a);
+  --df-raised: light-dark(#ffffff, #14213f);
+  --df-sunken: light-dark(#f3f6fc, #0c1630);
+  --df-text: light-dark(#14213d, #e9effc);
+  --df-muted: light-dark(#52617f, #a6b6d8);
+  --df-line: light-dark(rgba(22, 52, 107, .14), rgba(150, 185, 255, .16));
+  --df-line-strong: light-dark(rgba(22, 52, 107, .30), rgba(150, 185, 255, .34));
+  --df-hover: light-dark(rgba(31, 111, 235, .10), rgba(122, 170, 255, .14));
+  --df-press: light-dark(rgba(31, 111, 235, .18), rgba(122, 170, 255, .24));
+  --df-accent: light-dark(#1b62d6, #6aa8ff);
+  --df-accent-hover: light-dark(#1553bb, #86b9ff);
+  --df-accent-press: light-dark(#0f4499, #a3caff);
+  --df-accent-text: light-dark(#1553bb, #9cc5ff);
+  --df-accent-soft: light-dark(rgba(31, 111, 235, .12), rgba(106, 168, 255, .20));
+  --df-on-accent: light-dark(#ffffff, #07142e);
+  --df-glow: light-dark(rgba(31, 111, 235, .20), rgba(106, 168, 255, .28));
+  --df-cyan: #22d3ee;
+  --df-gradient: linear-gradient(120deg, #1f63e0, #0a74b5);
+  --df-gradient-hover: linear-gradient(120deg, #1857ca, #08669f);
+  --df-good: light-dark(#0d6b4a, #5fe0ad);
+  --df-good-soft: light-dark(rgba(16, 150, 104, .14), rgba(52, 211, 153, .16));
+  --df-warn: light-dark(#8a5300, #fbcf5c);
+  --df-warn-soft: light-dark(rgba(217, 140, 10, .16), rgba(251, 191, 36, .16));
+  --df-bad: light-dark(#b3261e, #ff9c94);
+  --df-bad-soft: light-dark(rgba(200, 45, 38, .12), rgba(248, 113, 113, .18));
+  --df-rail: light-dark(#0d1c40, #070f22);
+  --df-rail-text: #c3d3f3;
+  --df-rail-hover: rgba(150, 190, 255, .14);
+  --df-rail-on: rgba(106, 168, 255, .26);
+  --df-rail-line: rgba(150, 190, 255, .18);
+  --df-rail-good: #5fe0ad;
+  --df-rail-warn: #fbcf5c;
+  --df-rail-bad: #ff9c94;
+  --df-shadow-pop: 0 4px 14px -2px light-dark(rgba(20, 40, 90, .24), rgba(0, 0, 0, .60));
+  --df-shadow-small: 0 1px 3px light-dark(rgba(20, 40, 90, .10), rgba(0, 0, 0, .35));
+  --df-shadow-big: 0 12px 38px light-dark(rgba(20, 40, 90, .22), rgba(0, 0, 0, .55));
+}
+
+/* ---- what they mean for the engine ---- */
+
+/* Buttons are soft shapes without a line around them, except for people who ask for more contrast. */
+@media (not (forced-colors)) and (not (prefers-contrast)) {
+  :root:is([theme-in-app], :not([lwtheme])), :host(.anonymous-content-host) {
+    --button-border-color: transparent !important;
+    --button-border-color-hover: transparent !important;
+    --button-border-color-active: transparent !important;
+  }
+}
+
+@media not (forced-colors) {
+  :root:is([theme-in-app], :not([lwtheme])), :host(.anonymous-content-host) {
+    /* ground */
+    --background-color-canvas: var(--df-window) !important;
+    --background-color-box: var(--df-card) !important;
+    --background-color-box-info: var(--df-sunken) !important;
+    --background-color-list-item-hover: var(--df-hover) !important;
+    --background-color-critical: light-dark(#fdeceb, #43191f) !important;
+    --background-color-success: light-dark(#e5f6ee, #0f3a2e) !important;
+    --background-color-warning: light-dark(#fff3dc, #3f3010) !important;
+    --background-color-information: light-dark(#e7f0fd, #14305f) !important;
+    --background-color-overlay: light-dark(rgba(13, 28, 64, .42), rgba(3, 8, 20, .62)) !important;
+    --text-color: var(--df-text) !important;
+    --text-color-deemphasized: var(--df-muted) !important;
+    --text-color-error: var(--df-bad) !important;
+    --text-color-accent-primary-selected: var(--df-on-accent) !important;
+    --border-color: var(--df-line-strong) !important;
+    --border-color-deemphasized: var(--df-line) !important;
+    --border-color-interactive: light-dark(#7c8cab, #7f93bf) !important;
+    --border-color-interactive-hover: light-dark(#5b6b8c, #a3b4da) !important;
+    --border-color-selected: var(--df-accent) !important;
+
+    /* accent */
+    --color-accent-primary: var(--df-accent) !important;
+    --color-accent-primary-hover: var(--df-accent-hover) !important;
+    --color-accent-primary-active: var(--df-accent-press) !important;
+    --color-accent-primary-selected: var(--df-accent) !important;
+    --color-accent-attention: light-dark(#0b86c9, #22d3ee) !important;
+    --link-color: var(--df-accent-text) !important;
+    --link-color-hover: var(--df-accent-hover) !important;
+    --link-color-active: var(--df-accent-press) !important;
+    --link-color-visited: light-dark(#5a3fb8, #c0b1ff) !important;
+    --focus-outline-color: var(--df-accent) !important;
+
+    /* corners */
+    --border-radius-small: 8px !important;
+    --border-radius-medium: 12px !important;
+    --border-radius-large: 18px !important;
+    --border-radius-xlarge: 24px !important;
+    --button-border-radius: 11px !important;
+    --input-border-radius: 11px !important;
+    --card-border-radius: 18px !important;
+    --panel-border-radius: 18px !important;
+
+    /* buttons */
+    --button-background-color: light-dark(#e6edf9, #22335e) !important;
+    --button-background-color-hover: light-dark(#d8e3f6, #2b3f72) !important;
+    --button-background-color-active: light-dark(#c8d7f1, #354c86) !important;
+    --button-background-color-ghost: transparent !important;
+    --button-background-color-ghost-hover: var(--df-hover) !important;
+    --button-background-color-ghost-active: var(--df-press) !important;
+    --button-background-color-menu-hover: var(--df-hover) !important;
+    --button-background-color-menu-active: var(--df-press) !important;
+    --button-background-color-menu-selected: var(--df-accent-soft) !important;
+    --button-background-color-primary: var(--df-accent) !important;
+    --button-background-color-primary-hover: var(--df-accent-hover) !important;
+    --button-background-color-primary-active: var(--df-accent-press) !important;
+    --button-background-color-destructive: light-dark(#c22f26, #ff9c94) !important;
+    --button-background-color-destructive-hover: light-dark(#a3241c, #ffb5af) !important;
+    --button-background-color-destructive-active: light-dark(#861b15, #ffcbc7) !important;
+    --button-text-color: var(--df-text) !important;
+    --button-text-color-primary: var(--df-on-accent) !important;
+    --button-text-color-ghost: var(--df-text) !important;
+    --button-text-color-menu-selected: var(--df-text) !important;
+    --button-font-weight: 600 !important;
+
+    /* boxes to type in */
+    --input-background-color: var(--df-field) !important;
+    --input-text-color: var(--df-text) !important;
+    --input-border-color: light-dark(#9fb0d0, #52689c) !important;
+
+    /* menus and pop-ups */
+    --panel-background-color: var(--df-raised) !important;
+    --panel-text-color: var(--df-text) !important;
+    --panel-border-color: var(--df-line) !important;
+    --popup-border-color: var(--df-line) !important;
+    --panel-footer-background-color: var(--df-sunken) !important;
+    --panel-separator-color: var(--df-line) !important;
+    --panel-box-shadow: var(--df-shadow-pop) !important;
+    --panel-box-shadow-margin: 18px !important;
+    --panel-item-hover-bgcolor: var(--df-hover) !important;
+    --panel-item-active-bgcolor: var(--df-press) !important;
+    --panel-description-color: var(--df-muted) !important;
+    --arrowpanel-background: var(--df-raised) !important;
+    --arrowpanel-color: var(--df-text) !important;
+    --arrowpanel-border-color: var(--df-line) !important;
+    --arrowpanel-border-radius: 18px !important;
+
+    /* the window itself */
+    --toolbox-background-color: var(--df-window) !important;
+    --toolbox-background-color-inactive: var(--df-window) !important;
+    --toolbox-background-gradient: none !important;
+    --toolbox-text-color: var(--df-text) !important;
+    --toolbox-text-color-inactive: var(--df-muted) !important;
+    --toolbar-background-color: transparent !important;
+    --toolbar-text-color: var(--df-text) !important;
+    --toolbar-field-background-color: var(--df-field) !important;
+    --toolbar-field-background-color-focus: var(--df-field) !important;
+    --toolbar-field-text-color: var(--df-text) !important;
+    --toolbar-field-text-color-focus: var(--df-text) !important;
+    --toolbar-field-border-color: var(--df-line) !important;
+    --toolbar-field-border-color-focus: var(--df-accent) !important;
+    --toolbarbutton-icon-fill: light-dark(#33456b, #c3d3f3) !important;
+    --toolbarbutton-icon-fill-attention: var(--df-accent) !important;
+    --toolbarbutton-background-color-hover: var(--df-hover) !important;
+    --toolbarbutton-background-color-active: var(--df-press) !important;
+    --tab-background-color: transparent !important;
+    --tab-background-color-hover: var(--df-hover) !important;
+    --tab-background-color-selected: var(--df-card) !important;
+    --tab-text-color: var(--df-muted) !important;
+    --tab-text-color-selected: var(--df-text) !important;
+    --tab-border-color-selected-leading: var(--df-accent) !important;
+    --tab-border-color-selected-trailing: var(--df-cyan) !important;
+    --tab-icon-fill-loading: var(--df-accent) !important;
+    --tabpanel-background-color: var(--df-card) !important;
+    --sidebar-background-color: var(--df-card) !important;
+    --sidebar-text-color: var(--df-text) !important;
+    --sidebar-border-color: transparent !important;
+    --urlbar-box-background-color: var(--df-accent-soft) !important;
+    --urlbar-box-background-color-hover: var(--df-hover) !important;
+    --urlbar-box-background-color-active: var(--df-press) !important;
+    --urlbar-box-background-color-focus: var(--df-accent-soft) !important;
+    --urlbar-box-text-color: var(--df-accent-text) !important;
+    --urlbarview-background-color-hover: var(--df-hover) !important;
+    --urlbarview-background-color-selected: var(--df-accent-soft) !important;
+    --urlbarview-text-color-selected: var(--df-text) !important;
+    --urlbarview-text-color-secondary: var(--df-muted) !important;
+    --urlbarview-text-color-action: var(--df-accent-text) !important;
+  }
+}

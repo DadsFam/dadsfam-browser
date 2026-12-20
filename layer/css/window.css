@@ -1,0 +1,510 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+ * distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* The DadsFam window. Loaded for the browser's own windows only (chrome://), above the engine's styles.
+ *
+ * Two kinds of rules:
+ *  - colours, corners and menus: for every window;
+ *  - anything that moves or hides a part of the engine's window: only under :root[dadsfam], which ui/boot.sys.mjs sets
+ *    when our rail is in place. Without it the engine's own window shows, still in our colours. */
+
+@import url("resource://dadsfam/css/colours.css");
+@import url("resource://dadsfam/css/panels.css");
+@import url("resource://dadsfam/css/menus.css");
+@import url("resource://dadsfam/css/windows.css");
+@import url("resource://dadsfam/css/controls.css");
+
+/* ==================================================== the frame ==================================================== */
+
+:root[dadsfam] {
+  --df-rail-w: 76px;
+  --df-gap: 8px;
+  --df-corner: 14px;
+  --window-border-radius: 12px !important;
+  --window-min-width: 560px !important;
+  --urlbar-height: 40px !important;
+  --urlbar-border-radius: 13px !important;
+  --urlbarview-border-radius: 13px !important;
+  --urlbar-inner-border-radius: 9px !important;
+  --toolbarbutton-border-radius: 11px !important;
+  --toolbarbutton-padding-inner: 11px !important;
+  --toolbarbutton-padding-outer: 1px !important;
+  --tab-min-height: 34px !important;
+  --tab-border-radius: 999px !important;
+  --tab-margin-block: 2px !important;
+  --content-area-shadow: none !important;
+  --chrome-content-separator-color: transparent !important;
+  &[dadsfam-rail="icons"] { --df-rail-w: 58px; }
+  &[dadsfam-rail="hidden"] { --df-rail-w: 0px; }
+  &[uidensity="compact"] {
+    --df-gap: 5px;
+    --urlbar-height: 34px !important;
+    --toolbarbutton-padding-inner: 8px !important;
+    --tab-min-height: 29px !important;
+  }
+  &[uidensity="touch"] { --urlbar-height: 44px !important; --tab-min-height: 40px !important; --toolbarbutton-padding-inner: 13px !important; }
+  @media (max-width: 760px), (max-height: 600px) { --df-rail-w: 58px; &[dadsfam-rail="hidden"] { --df-rail-w: 0px; } }
+  /* Windows without a rail: pop-ups opened by sites, small windows, full screen. */
+  &:is([popup-window], [mini-window], [taskbartab], [web-extension-popup-window], [chromeless-window], [inDOMFullscreen], [fullscreenNavToolboxHidden]) {
+    --df-rail-w: 0px;
+    --df-gap: 0px;
+    --df-corner: 0px;
+    #dadsfam-rail { display: none !important; }
+  }
+}
+
+:root[dadsfam] body {
+  box-sizing: border-box !important;
+  padding-inline-start: var(--df-rail-w) !important;
+  background-image: none !important;
+}
+
+/* Address row first, then bookmarks, then the tabs, right above the page they belong to. */
+:root[dadsfam] #navigator-toolbox { display: flex !important; flex-direction: column !important; overflow: visible !important; border: none !important; }
+:root[dadsfam] #toolbar-menubar { order: 0 !important; }
+:root[dadsfam] #nav-bar { order: 1 !important; }
+:root[dadsfam] #PersonalToolbar { order: 2 !important; }
+:root[dadsfam] #TabsToolbar { order: 3 !important; }
+:root[dadsfam] #notifications-toolbar { order: 4 !important; }
+:root[dadsfam] :is(#nav-bar, #PersonalToolbar, #TabsToolbar, #notifications-toolbar, #toolbar-menubar) { background: transparent !important; border: none !important; }
+
+/* ==================================================== the rail ==================================================== */
+
+#dadsfam-rail {
+  position: absolute !important;
+  inset-block: 0 !important;
+  inset-inline-start: 0 !important;
+  width: var(--df-rail-w) !important;
+  z-index: 3 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  box-sizing: border-box !important;
+  padding: 10px 0 10px !important;
+  gap: 6px !important;
+  background: var(--df-rail) !important;
+  color: var(--df-rail-text) !important;
+  color-scheme: dark !important;
+  -moz-window-dragging: drag;
+  fill: currentColor;
+  :root[dadsfam-rail="hidden"] & { display: none !important; }
+}
+
+#dadsfam-rail-items {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow: hidden auto !important;
+  scrollbar-width: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 2px !important;
+}
+#dadsfam-rail :is(toolbarspring, toolbarpaletteitem[type="spring"]) { flex: 1 1 auto !important; min-height: 4px !important; min-width: 0 !important; max-width: none !important; width: auto !important; margin: 0 !important; }
+#dadsfam-rail toolbarseparator { margin: 6px 16px !important; height: 1px !important; background: var(--df-rail-line) !important; }
+
+/* Every button on the rail is a little stack: icon above, word below. */
+#dadsfam-rail .toolbarbutton-1 {
+  flex: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  margin: 0 7px !important;
+  padding: 7px 0 6px !important;
+  border-radius: 14px !important;
+  color: var(--df-rail-text) !important;
+  fill: currentColor !important;
+  position: relative !important;
+  -moz-window-dragging: no-drag;
+  transition: background-color .12s ease-out;
+  > :is(.toolbarbutton-icon, .toolbarbutton-text, .toolbarbutton-badge-stack) {
+    background: none !important;
+    outline: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+  > .toolbarbutton-icon, > .toolbarbutton-badge-stack, > .toolbarbutton-badge-stack > .toolbarbutton-icon { width: 24px !important; height: 24px !important; min-width: 0 !important; min-height: 0 !important; }
+  > .toolbarbutton-badge-stack { overflow: visible !important; }
+  > .toolbarbutton-text {
+    display: block !important;
+    min-height: 0 !important;
+    max-width: 62px !important;
+    font-size: 10.5px !important;
+    font-weight: 500 !important;
+    line-height: 13px !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    letter-spacing: 0 !important;
+    padding: 0 0 3px !important;        /* room for the tails of g and y, which "hidden" would cut off */
+    margin: 0 0 -3px !important;
+  }
+  > .toolbarbutton-menu-dropmarker, > dropmarker { display: none !important; }
+  &:not([disabled]):hover { background-color: var(--df-rail-hover) !important; color: #fff !important; }
+  &:not([disabled]):is(:active, [open], [checked], [df-on]) { background-color: var(--df-rail-on) !important; color: #fff !important; }
+  &[df-on]::before {
+    content: "" !important; position: absolute !important; inset-block: 14px !important; inset-inline-start: -7px !important;
+    width: 4px !important; border-radius: 0 4px 4px 0 !important; background: var(--df-cyan) !important;
+  }
+  &:focus-visible { outline: 2px solid var(--df-cyan) !important; outline-offset: -2px !important; }
+  &[disabled] { opacity: .45 !important; }
+}
+:root:is([dadsfam-rail="icons"]) #dadsfam-rail .toolbarbutton-1 { padding: 9px 0 !important; margin: 0 7px !important; > .toolbarbutton-text { display: none !important; } }
+@media (max-width: 760px), (max-height: 600px) {
+  #dadsfam-rail .toolbarbutton-1 { padding: 8px 0 !important; > .toolbarbutton-text { display: none !important; } }
+}
+
+#home-button { list-style-image: url("resource://dadsfam/icons/home.svg") !important; }
+#dadsfam-shield-button { list-style-image: url("resource://dadsfam/icons/shield.svg") !important; }
+#dadsfam-shield-button[df-state="on"] { list-style-image: url("resource://dadsfam/icons/shield-check.svg") !important; }
+#dadsfam-shield-button[df-state="warn"] { list-style-image: url("resource://dadsfam/icons/shield-alert.svg") !important; }
+#dadsfam-shield-button[df-state="off"] { list-style-image: url("resource://dadsfam/icons/shield-off.svg") !important; }
+#dadsfam-passwords-button { list-style-image: url("resource://dadsfam/icons/key.svg") !important; }
+#dadsfam-bookmarks-button { list-style-image: url("resource://dadsfam/icons/bookmark.svg") !important; }
+#dadsfam-history-button { list-style-image: url("resource://dadsfam/icons/history.svg") !important; }
+:is(#home-button, #dadsfam-shield-button, #dadsfam-passwords-button, #dadsfam-bookmarks-button, #dadsfam-history-button) .toolbarbutton-icon { -moz-context-properties: fill, fill-opacity, stroke !important; }
+/* From engine 163 on, the icon is a box with the picture inside it. The picture takes the size of the box then. */
+:root[dadsfam] :is(#dadsfam-rail .toolbarbutton-1, .titlebar-button) .toolbarbutton-icon > .toolbarbutton-icon-image { width: 100% !important; height: 100% !important; }
+#dadsfam-rail #dadsfam-shield-button[df-state="on"] > .toolbarbutton-icon { color: var(--df-rail-good) !important; fill: var(--df-rail-good) !important; }
+#dadsfam-rail #dadsfam-shield-button[df-state="warn"] > .toolbarbutton-icon { color: var(--df-rail-warn) !important; fill: var(--df-rail-warn) !important; }
+#dadsfam-rail #dadsfam-shield-button[df-state="off"] > .toolbarbutton-icon { color: var(--df-rail-bad) !important; fill: var(--df-rail-bad) !important; }
+
+/* The logo is the main menu. */
+#dadsfam-rail > #PanelUI-button { flex: none !important; display: flex !important; justify-content: center !important; margin: 0 !important; padding: 0 !important; border: none !important; background: none !important; }
+#dadsfam-rail #PanelUI-menu-button {
+  list-style-image: url("resource://dadsfam/logo.svg") !important;   /* ours, also when the engine keeps its own pictures */
+  margin: 0 !important;
+  padding: 6px !important;
+  border-radius: 16px !important;
+  > .toolbarbutton-badge-stack, > .toolbarbutton-badge-stack > .toolbarbutton-icon { width: 38px !important; height: 38px !important; }
+  > .toolbarbutton-text { display: none !important; }
+}
+:root[dadsfam-rail="icons"] #dadsfam-rail #PanelUI-menu-button { padding: 4px !important; > .toolbarbutton-badge-stack, > .toolbarbutton-badge-stack > .toolbarbutton-icon { width: 34px !important; height: 34px !important; } }
+
+/* ==================================================== the top row ==================================================== */
+
+:root[dadsfam] #nav-bar {
+  padding: var(--df-gap) var(--df-gap) 4px calc(var(--df-gap) + 2px) !important;
+  align-items: center !important;
+  -moz-window-dragging: drag;
+  --toolbar-start-edge-padding: 0px !important;
+  --toolbar-end-edge-padding: 0px !important;
+}
+:root[dadsfam] #nav-bar-customization-target { align-items: center !important; gap: 2px !important; }
+:root[dadsfam] #nav-bar .toolbarbutton-1 { -moz-window-dragging: no-drag; }
+:root[dadsfam] #urlbar-container { margin-inline: 6px !important; padding-block: 0 !important; flex: 1 1 auto !important; -moz-window-dragging: no-drag; max-width: none !important; }
+:root[dadsfam] :is(#sidebar-button, #wrapper-sidebar-button) { display: none !important; }
+
+/* Window buttons live in the top row, because that is now the top of the window. */
+:root[dadsfam] #TabsToolbar > :is(.titlebar-buttonbox-container, .titlebar-spacer) { display: none !important; }
+:root[dadsfam][customtitlebar] #toolbar-menubar:is([autohide], [collapsed]) ~ #nav-bar > .titlebar-buttonbox-container { display: flex !important; align-self: stretch !important; visibility: visible !important; }
+:root[dadsfam][inFullscreen] #nav-bar > .titlebar-buttonbox-container { display: flex !important; }
+:root[dadsfam][customtitlebar] #toolbar-menubar[autohide]:not([inactive]) ~ #nav-bar > .titlebar-buttonbox-container { visibility: hidden !important; }
+:root[dadsfam] #nav-bar > .private-browsing-indicator-with-label { display: none !important; }
+:root[dadsfam] #toolbar-menubar { min-height: 0 !important; }
+:root[dadsfam] #toolbar-menubar:not([autohide]) { padding: 4px 6px 0 !important; }
+
+/* ---- address bar ---- */
+:root[dadsfam] #urlbar {
+  --urlbar-background-overhang-open: 0px !important;
+  --urlbar-joint-background-overlap: 0px !important;
+  --urlbar-input-container-padding: 5px !important;
+  --urlbar-background-border: 1px solid var(--df-line) !important;
+  --urlbar-background-border-focused: 2px solid var(--df-accent) !important;
+  --urlbar-background-border-open: 2px solid var(--df-accent) !important;
+  --urlbar-input-container-outline-open: none !important;
+  --urlbar-input-container-outline-open-focused: none !important;
+  --urlbar-background-box-shadow-open: none !important;
+  --urlbar-background-border-top-radius-open: var(--urlbar-border-radius) !important;
+  font-size: 14.5px !important;
+}
+:root[dadsfam] #urlbar > .urlbar-background { border-radius: var(--urlbar-border-radius) !important; background-color: var(--df-field) !important; }
+:root[dadsfam] #urlbar:not([focused], [popover-open]):hover > .urlbar-background { border-color: var(--df-line-strong) !important; }
+:root[dadsfam] #urlbar[popover-open] > .urlbar-background { inset: 0 !important; clip-path: none !important; border-radius: var(--urlbar-border-radius) !important; height: var(--urlbar-height) !important; }
+:root[dadsfam] #urlbar[focused] > .urlbar-background { box-shadow: 0 0 0 4px var(--df-glow) !important; }
+
+#trust-icon-container, #identity-box > .identity-box-button { border-radius: var(--urlbar-inner-border-radius) !important; }
+#dadsfam-chip { display: none; margin: 0 !important; font-size: 12.5px !important; font-weight: 600 !important; }
+:root[dadsfam-https] #trust-icon-container:is(.secure, .scanning):not(.warning, .breached, .inactive, .insecure) {
+  color: var(--df-good) !important;
+  background-color: var(--df-good-soft) !important;
+  padding-inline: 8px 10px !important;
+  gap: 5px !important;
+  > #dadsfam-chip { display: flex !important; }
+  > :is(#trust-icon-tracker-count-longform-wrapper, #trust-icon-tracker-count-shortform-wrapper) { display: none !important; }
+  > #trust-icon { animation: none !important; scale: 1 !important; }
+}
+#trust-icon-container.insecure { color: var(--df-bad) !important; background-color: var(--df-bad-soft) !important; stroke: var(--df-bad) !important; padding-inline: 8px 10px !important; gap: 5px !important; font-weight: 600 !important; font-size: 12.5px !important; }
+#trust-icon-container.insecure > #trust-label { margin: 0 !important; }
+:root[dadsfam-start] #trust-icon-container { display: none !important; }
+@media (max-width: 900px) { #trust-icon-container > :is(#dadsfam-chip, #trust-label) { display: none !important; } #trust-icon-container { padding-inline: 8px !important; } }
+#identity-box[pageproxystate="valid"].chromeUI > #identity-icon-box { color: var(--df-accent-text) !important; background-color: var(--df-accent-soft) !important; padding-inline: 8px 10px !important; font-size: 12.5px !important; font-weight: 600 !important; }
+
+/* ---- the list under the address bar: its own floating card ---- */
+:root[dadsfam] #urlbar > .urlbarView:popover-open {
+  margin: 10px 0 0 !important;
+  padding: 8px !important;
+  border: 1px solid var(--df-line) !important;
+  border-radius: 18px !important;
+  background: var(--df-raised) !important;
+  box-shadow: var(--df-shadow-big) !important;
+  max-height: calc(100% - 24px) !important;
+}
+:root[dadsfam] #urlbar > .urlbarView > .urlbarView-background { display: none !important; }
+:root[dadsfam] #urlbar > .urlbarView .search-one-offs { border-top: 1px solid var(--df-line) !important; margin-top: 6px !important; }
+.urlbarView-row { border-radius: 11px !important; }
+.urlbarView-row[selected] { background-color: var(--df-accent-soft) !important; color: var(--df-text) !important; }
+
+/* ---- the loading line ---- */
+#dadsfam-loading { position: absolute; inset-inline: 0; inset-block-end: -1px; height: 3px; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .25s; border-radius: 3px; }
+#dadsfam-loading[busy] { opacity: 1; }
+#dadsfam-loading::before { content: ""; position: absolute; inset-block: 0; width: 34%; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--df-accent), var(--df-cyan)); transform: translateX(-100%); }
+#dadsfam-loading[busy]::before { animation: dadsfam-slide 1.15s ease-in-out infinite; }
+@keyframes dadsfam-slide { to { transform: translateX(400%); } }
+@media (prefers-reduced-motion: reduce) { #dadsfam-loading[busy]::before { animation: none; transform: none; width: 100%; opacity: .7; } }
+
+/* ==================================================== bookmarks bar ==================================================== */
+
+:root[dadsfam] #PersonalToolbar { padding-inline: calc(var(--df-gap) + 2px) var(--df-gap) !important; }
+:root[dadsfam] #PlacesToolbarItems > .bookmark-item { border-radius: 9px !important; padding: 5px 10px !important; margin-inline: 1px !important; }
+:root[dadsfam] #personal-toolbar-empty { color: var(--df-muted) !important; margin: 4px 6px !important; }
+/* Shown on the start page only (the normal setting) and nothing in it: no row. */
+@media -moz-pref("browser.toolbars.bookmarks.visibility", "newtab") { :root[dadsfam][dadsfam-no-bookmarks]:not([customizing]) #PersonalToolbar { display: none !important; } }
+
+/* ==================================================== tabs ==================================================== */
+
+:root[dadsfam] #TabsToolbar { padding: 2px var(--df-gap) 0 var(--df-gap) !important; opacity: 1 !important; -moz-window-dragging: drag; --tabstrip-min-height: 0px !important; }
+:root[dadsfam] #navigator-toolbox[tabs-hidden] > #TabsToolbar { display: none !important; }
+:root[dadsfam] #tabbrowser-tabs { --tab-overflow-pinned-tabs-width: 0px; margin: 0 !important; padding: 0 !important; border: none !important; }
+:root[dadsfam] #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab { padding-inline: 2px !important; }
+:root[dadsfam] .tab-background { border-radius: 999px !important; box-shadow: none !important; outline: none !important; border: 1px solid transparent !important; background-image: none !important; background-clip: border-box !important; }
+:root[dadsfam] .tabbrowser-tab:not([selected], [multiselected]) > .tab-stack > .tab-background { background-color: transparent !important; }
+:root[dadsfam] .tabbrowser-tab:not([selected], [multiselected]):hover > .tab-stack > .tab-background { background-color: var(--df-hover) !important; }
+:root[dadsfam] .tabbrowser-tab:is([selected], [multiselected]) > .tab-stack > .tab-background { background-color: var(--df-card) !important; border-color: var(--df-line) !important; box-shadow: var(--df-shadow-small) !important; }
+:root[dadsfam] .tabbrowser-tab { color: var(--df-muted) !important; }
+:root[dadsfam] .tabbrowser-tab[selected] { color: var(--df-text) !important; }
+:root[dadsfam] .tabbrowser-tab[selected] .tab-label { font-weight: 600 !important; }
+:root[dadsfam] .tab-close-button { border-radius: 999px !important; }
+:root[dadsfam] :is(#tabs-newtab-button, #new-tab-button) > .toolbarbutton-icon { border-radius: 999px !important; background-color: var(--df-accent-soft) !important; color: var(--df-accent-text) !important; fill: currentColor !important; }
+:root[dadsfam] :is(#tabs-newtab-button, #new-tab-button):hover > .toolbarbutton-icon { background-color: var(--df-accent) !important; color: var(--df-on-accent) !important; }
+:root[dadsfam] #TabsToolbar .toolbarbutton-1 { --toolbarbutton-padding-inner: 9px !important; margin-inline: 2px !important; > .toolbarbutton-icon, > .toolbarbutton-badge-stack { border-radius: 999px !important; } }
+:root[dadsfam] #TabsToolbar #firefox-view-button { display: none !important; }
+
+/* ==================================================== the page ==================================================== */
+
+:root[dadsfam] #browser { background: transparent !important; padding: 6px var(--df-gap) var(--df-gap) !important; gap: 0 !important; box-sizing: border-box !important; }
+:root[dadsfam]:is([inDOMFullscreen], [fullscreenNavToolboxHidden], [popup-window], [mini-window], [taskbartab], [web-extension-popup-window], [chromeless-window]) #browser { padding: 0 !important; }
+:root[dadsfam] #tabbrowser-tabpanels { background: transparent !important; }
+:root[dadsfam]:not([inDOMFullscreen]) #tabbrowser-tabpanels > :not(.split-view-panel-active) > .browserContainer,
+:root[dadsfam]:not([inDOMFullscreen]) #tabbrowser-tabpanels > .split-view-panel-active > .browserContainer {
+  border: 1px solid var(--df-line) !important;
+  border-radius: var(--df-corner) !important;
+  overflow: clip !important;
+  box-shadow: var(--df-shadow-small) !important;
+}
+:root[dadsfam]:is([inDOMFullscreen], [fullscreenNavToolboxHidden], [popup-window], [mini-window], [taskbartab], [web-extension-popup-window], [chromeless-window]) #tabbrowser-tabpanels .browserContainer { border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+
+/* ---- bookmarks and history beside the page ---- */
+:root[dadsfam] #sidebar-box { margin: 0 var(--df-gap) 0 0 !important; padding: 0 !important; border: 1px solid var(--df-line) !important; border-radius: var(--df-corner) !important; overflow: clip !important; background: var(--df-card) !important; box-shadow: var(--df-shadow-small) !important; min-width: 250px !important; }
+:root[dadsfam] #sidebar-box[sidebar-positionend] { margin: 0 0 0 var(--df-gap) !important; }
+:root[dadsfam] #sidebar-header { padding: 10px 10px 6px 14px !important; border: none !important; background: none !important; }
+:root[dadsfam]:not([dadsfam-vertical]) :is(#sidebar-container, #sidebar-main, #sidebar-launcher-splitter) { display: none !important; }
+/* With the tabs down the side: what the rail has already isn't shown a second time below them. */
+.tools-and-extensions > moz-button:is([view="viewBookmarksSidebar"], [view="viewHistorySidebar"], [view="viewCPMSidebar"], [view="viewGenaiChatSidebar"], [view="viewCustomizeSidebar"]) { display: none !important; }
+:root[dadsfam] #sidebar-splitter { background: none !important; border: none !important; width: 6px !important; margin-inline: -7px 1px !important; opacity: 0 !important; }
+
+/* ---- find on this page: a small card that floats over the page ---- */
+:root[dadsfam] .browserContainer { position: relative !important; }
+:root[dadsfam] .browserContainer > findbar {
+  position: absolute !important;
+  grid-area: auto !important;
+  inset-block: 14px auto !important;
+  inset-inline: auto 24px !important;
+  z-index: 4 !important;
+  box-sizing: border-box !important;
+  width: 496px !important;
+  max-width: calc(100% - 48px) !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  border: 1px solid var(--df-line) !important;
+  border-radius: 20px !important;
+  background: var(--df-raised) !important;
+  color: var(--df-text) !important;
+  box-shadow: var(--df-shadow-big) !important;
+  align-items: flex-start !important;
+  transition: translate .14s ease-out, opacity .14s ease-out, visibility 0s !important;
+  &[hidden] { visibility: collapse !important; opacity: 0 !important; translate: 0 -14px !important; pointer-events: none !important; transition-delay: 0s, 0s, .14s !important; }
+  > .findbar-container { flex: 1 1 0 !important; flex-wrap: wrap !important; align-items: center !important; gap: 4px 2px !important; margin: 0 !important; padding: 0 !important; min-width: 0 !important; overflow: visible !important; }
+  > .findbar-closebutton { margin: 0 0 0 4px !important; width: 34px !important; height: 34px !important; padding: 8px !important; order: 3 !important; }
+  .findbar-textbox { flex: 1 1 120px !important; width: auto !important; min-width: 120px !important; min-height: 34px !important; padding-inline: 14px !important; border-radius: 99px !important; order: 1 !important; }
+  .findbar-textbox[status="notfound"] { background-color: var(--df-bad-soft) !important; border-color: var(--df-bad) !important; }
+  .findbar-textbox[flash="true"] { background-color: var(--df-warn-soft) !important; }
+  .found-matches { order: 2 !important; margin: 0 6px !important; color: var(--df-muted) !important; font-variant-numeric: tabular-nums; }
+  .findbar-find-previous, .findbar-find-next { order: 3 !important; margin: 0 !important; width: 34px !important; height: 34px !important; padding: 8px !important; }
+  .findbar-container > checkbox { order: 5 !important; margin: 0 !important; padding: 5px 8px 5px 7px !important; border-radius: 99px !important; font-size: 12.5px !important; white-space: nowrap !important; }
+  .findbar-container > checkbox:hover { background: var(--df-hover) !important; }
+  .findbar-find-status, .find-status-icon + .findbar-label, .findbar-entire-word ~ .findbar-label:not(.found-matches) { order: 6 !important; margin: 4px 10px !important; color: var(--df-muted) !important; }
+  .findbar-find-status:not([value]), .findbar-find-status[value=""], .found-matches:not([value]), .found-matches[value=""] { display: none !important; }
+  .findbar-find-status[status="notfound"] { color: var(--df-bad) !important; }
+}
+
+/* ---- where a link goes: a small pill in the corner of the page ---- */
+:root[dadsfam] #statuspanel:not([hidden]) { padding: 24px 12px 12px !important; max-width: min(72%, 900px) !important; }
+:root[dadsfam] #statuspanel-label {
+  color-scheme: inherit !important;
+  margin: 0 !important;
+  padding: 5px 14px !important;
+  border: 1px solid var(--df-line) !important;
+  border-radius: 99px !important;
+  background: var(--df-raised) !important;
+  color: var(--df-text) !important;
+  box-shadow: var(--df-shadow-small) !important;
+  font-size: 12.5px !important;
+}
+
+/* ---- messages above the page ---- */
+:root[dadsfam] :is(#tab-notification-deck, .browserContainer > .notificationbox-stack) notification-message { margin: 8px 8px 0 !important; border-radius: 14px !important; overflow: clip !important; }
+
+/* ==================================================== menus ==================================================== */
+
+menupopup:not([type="arrow"], .in-menulist) {
+  --panel-background-color: var(--df-raised) !important;
+  --panel-text-color: var(--df-text) !important;
+  --panel-border-color: var(--df-line) !important;
+  --panel-border-radius: 15px !important;
+  --panel-padding-block: 7px !important;
+  --menuitem-border-radius: 10px !important;
+  --menuitem-padding-block: 6px !important;
+  --menuitem-padding-inline: 10px !important;
+  --menuitem-icon-fill: light-dark(#40537c, #a9bce2) !important;
+  --menu-arrow-opacity: .7 !important;
+}
+menupopup > :is(menu, menuitem), menupopup > menugroup > menuitem { -moz-context-properties: fill, fill-opacity, stroke; stroke: var(--menuitem-icon-fill); }
+menupopup > :is(menu, menuitem) > .menu-icon { margin-inline-end: 11px !important; }
+menupopup :is(menu, menuitem)[_moz-menuactive]:not([disabled]) { background-color: var(--df-hover) !important; color: var(--df-text) !important; --menuitem-icon-fill: var(--df-accent-text) !important; }
+menupopup :is(menu, menuitem)[disabled] > .menu-icon { opacity: .45 !important; }
+menuitem > .menu-accel { color: var(--df-muted) !important; margin-inline-start: 24px !important; }
+menupopup > menuseparator { padding: 6px 10px !important; }
+menupopup > menuseparator::before { border-top-color: var(--df-line) !important; }
+/* back, forward, reload and bookmark at the top of the page menu */
+#contentAreaContextMenu > #context-navigation { padding: 1px 2px 2px !important; gap: 4px !important; }
+#contentAreaContextMenu > #context-navigation > menuitem { flex: 1 !important; min-height: 38px !important; border-radius: 12px !important; justify-content: center !important; background-color: var(--df-sunken) !important; padding: 0 !important; }
+#contentAreaContextMenu > #context-navigation > menuitem[_moz-menuactive]:not([disabled]) { background-color: var(--df-accent-soft) !important; }
+#contentAreaContextMenu > #context-navigation > menuitem > .menu-icon { margin: 0 !important; padding: 0 !important; width: 18px !important; height: 18px !important; }
+
+#main-menubar > menu { border-radius: 9px !important; padding: 4px 10px !important; border: none !important; &:is([_moz-menuactive], [open]) { background-color: var(--df-hover) !important; color: var(--df-text) !important; } }
+
+/* ==================================================== pop-ups of the engine ==================================================== */
+
+panel[type="arrow"]:not(.df-panel) { --panel-border-radius: 18px !important; }
+.panel-header > h1 { font-size: 15.5px !important; font-weight: 650 !important; }
+.panel-header { padding: 10px 8px 8px !important; }
+panelview .subviewbutton, .subviewbutton { border-radius: 11px !important; }
+panelview toolbarseparator, panel toolbarseparator { border-color: var(--df-line) !important; }
+.panel-footer > button, .panel-footer button { border-radius: 12px !important; }
+.popup-notification-description, .popup-notification-header-container { font-size: 14px !important; }
+#downloadsPanel-mainView { min-width: 360px !important; }
+#downloadsListBox > richlistitem { border-radius: 13px !important; margin: 2px 4px !important; }
+#downloadsListBox .downloadTarget { font-weight: 600 !important; }
+#downloadsPanel .downloadButton { border-radius: 99px !important; }
+
+/* ==================================================== private windows ==================================================== */
+
+:root[privatebrowsingmode="temporary"]:is([theme-in-app], :not([lwtheme])) {
+  color-scheme: dark !important;
+  --df-window: #150e2e;
+  --df-card: #1d1440;
+  --df-field: #2a1f56;
+  --df-raised: #221848;
+  --df-sunken: #170f34;
+  --df-text: #f1ecff;
+  --df-muted: #bfb2e2;
+  --df-line: rgba(190, 170, 255, .18);
+  --df-line-strong: rgba(190, 170, 255, .36);
+  --df-hover: rgba(176, 152, 255, .15);
+  --df-press: rgba(176, 152, 255, .25);
+  --df-accent: #b3a1ff;
+  --df-accent-hover: #c6b8ff;
+  --df-accent-press: #d8cfff;
+  --df-accent-text: #c9bcff;
+  --df-accent-soft: rgba(179, 161, 255, .20);
+  --df-on-accent: #170f34;
+  --df-glow: rgba(179, 161, 255, .28);
+  --df-gradient: linear-gradient(120deg, #5b3fd6, #3a55d8);
+  --df-gradient-hover: linear-gradient(120deg, #4d33bf, #3048c2);
+  --df-rail: #0d0822;
+  --df-rail-text: #d3c9f2;
+  --df-rail-hover: rgba(176, 152, 255, .16);
+  --df-rail-on: rgba(176, 152, 255, .28);
+  --df-rail-line: rgba(176, 152, 255, .2);
+  --toolbarbutton-icon-fill: #d3c9f2 !important;
+}
+:root[dadsfam] #TabsToolbar > .private-browsing-indicator-button { display: none !important; }
+:root[dadsfam][privatebrowsingmode="temporary"] #TabsToolbar > .private-browsing-indicator-with-label {
+  display: flex !important; align-items: center !important; gap: 7px !important; margin: 2px 4px !important; padding: 0 13px 0 10px !important; height: 28px !important;
+  border-radius: 99px !important; background: var(--df-accent-soft) !important; color: var(--df-accent-text) !important; font-size: 12.5px !important; font-weight: 600 !important;
+  > .private-browsing-indicator-icon { list-style-image: url("resource://dadsfam/icons/ghost.svg") !important; width: 17px !important; height: 17px !important; -moz-context-properties: fill, stroke !important; fill: currentColor !important; stroke: currentColor !important; }
+  > .private-browsing-indicator-label { display: flex !important; margin: 0 !important; color: inherit !important; }
+}
+
+/* ==================================================== window buttons ==================================================== */
+
+:root[dadsfam] #nav-bar > .titlebar-buttonbox-container { color: light-dark(#33456b, #c3d3f3) !important; margin-inline-start: 4px !important; }
+/* Linux: our own signs, in the places your desktop puts them. Windows draws its own, so that snapping keeps working. */
+@media (-moz-platform: linux) {
+  .titlebar-button > .toolbarbutton-icon { width: 28px !important; height: 28px !important; background-color: transparent !important; background-image: none !important; padding: 7px !important; box-sizing: border-box !important; -moz-context-properties: fill, fill-opacity, stroke !important; fill: currentColor !important; stroke: currentColor !important; transition: background-color .12s !important; }
+  .titlebar-button { --titlebar-button-spacing: 2px !important; --titlebar-button-end-spacing: 2px !important; }
+  .titlebar-button:hover > .toolbarbutton-icon { background-color: var(--df-hover) !important; }
+  .titlebar-button:hover:active > .toolbarbutton-icon { background-color: var(--df-press) !important; }
+  .titlebar-close:hover > .toolbarbutton-icon { background-color: #c9342b !important; color: #fff !important; }
+  .titlebar-min { list-style-image: url("resource://dadsfam/icons/minus.svg") !important; }
+  .titlebar-max { list-style-image: url("resource://dadsfam/icons/square.svg") !important; }
+  .titlebar-restore { list-style-image: url("resource://dadsfam/icons/restore.svg") !important; }
+  .titlebar-close { list-style-image: url("resource://dadsfam/icons/close.svg") !important; }
+}
+
+/* ==================================================== customise mode ==================================================== */
+
+:root[dadsfam][customizing] #dadsfam-rail {
+  toolbarpaletteitem { display: flex !important; flex-direction: column !important; align-items: stretch !important; justify-content: center !important; width: 100% !important; margin: 0 !important; border: 0 solid transparent !important; opacity: 1 !important; }
+  toolbarpaletteitem > .toolbarbutton-1 { width: auto !important; align-self: stretch !important; }
+  toolbarpaletteitem[dragover] { border-block-start: 34px solid transparent !important; }
+  toolbarspring { outline: 1px dashed var(--df-rail-line) !important; outline-offset: -4px !important; border-radius: 12px !important; }
+  #dadsfam-rail-items { min-width: 0 !important; max-width: none !important; width: auto !important; padding: 0 !important; margin: 0 !important; outline: 1px dashed var(--df-rail-line) !important; outline-offset: -5px !important; border-radius: 16px !important; }
+}
+:root[dadsfam] #customization-container { --panel-and-palette-icon-size: 22px; background: var(--df-card) !important; border: 1px solid var(--df-line) !important; border-radius: var(--df-corner) !important; margin: 6px var(--df-gap) var(--df-gap) !important; overflow: clip !important; color: var(--df-text) !important; }
+:root[dadsfam] #customization-footer { border-top: 1px solid var(--df-line) !important; background: var(--df-sunken) !important; padding: 12px 16px !important; }
+:root[dadsfam] #customization-header { font-size: 20px !important; font-weight: 650 !important; }
+:root[dadsfam] #customization-palette > toolbarpaletteitem > :is(toolbarbutton, toolbaritem) { border-radius: 12px !important; }
+
+/* ==================================================== not in this browser ==================================================== */
+
+/* AI extras, and adverts for other products of the engine's maker. The features are locked off in policies.json; these are
+ * the doors that would otherwise stay behind. */
+:is(#appMenu-new-ai-window-button, #appMenu-new-ai-window-badge, #appMenu-chats-history-button, #appMenu-new-classic-window-button, #appMenu-referrals-separator,
+  #appMenu-referrals-button, #context-ask-chat, #context-ai-chat-separator, #context-chat-separator, #context-create-aitab, #context-openlinksmartwindow, #use-relay-mask,
+  #context_askChat, #context_askChatSummarize, #context_createAITab, #ai-window-toggle, #ai-window-button, #sidebar-ai-chat-button, #menu_newAIWindow, #menu_newClassicWindow,
+  #chatsHistoryMenu, #recentChatsHeader, #menu_referralsPage, #feedbackPage, #help_reportBrokenSite, #menu_HelpPopup_reportPhishingtoolmenu,
+  #menu_HelpPopup_reportPhishingErrortoolmenu, #helpSwitchDevice, #appMenu-report-broken-site-button, #historyRemoteTabsPromo, #bookmarksRemoteTabsPromo, #smartwindow-button, #wrapper-smartwindow-button,
+  #menu_openFirefoxView, #firefox-view-button, #wrapper-firefox-view-button, #PanelUI-fxa-menu-get-firefox-mobile, #PanelUI-fxa-cta-menu, #sync-setup) { display: none !important; }
+
+/* A question or the print panel that belongs to one page: below the toolbar, not over its edge */
+#tabbrowser-tabpanels .dialogStack > .dialogOverlay > .dialogBox:not(.spotlightBox) { margin-block-start: 12px !important; }
+
+/* A newer version is in place: a small dot on the logo. The menu says the rest. */
+:root[dadsfam-update] #PanelUI-menu-button > .toolbarbutton-badge-stack::after {
+  content: "";
+  grid-area: 1 / 1;
+  place-self: start end;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--df-rail, #0b1a3a);
+  border-radius: 50%;
+  background: #3ddc97;
+}

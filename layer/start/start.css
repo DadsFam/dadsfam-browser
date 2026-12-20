@@ -1,0 +1,133 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+ * distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* The start page, the private page and the welcome page. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f6f9ff, #101b38);
+  --card: light-dark(#ffffff, #192850);
+  --sunk: light-dark(#e8eefa, #0c1530);
+  --text: light-dark(#14213d, #eaf1ff);
+  --muted: light-dark(#4c5d80, #a6b7d9);
+  --line: light-dark(#d3deef, #2c3f70);
+  --hover: light-dark(#edf3fe, #22346a);
+  --accent: light-dark(#1b62d6, #7db4ff);
+  --good: light-dark(#0f7a4c, #55d8a1);
+  --warn: light-dark(#935700, #ffc45e);
+  --bad: light-dark(#b3263c, #ff93a3);
+  --shade: light-dark(rgb(27 54 110 / .10), rgb(0 0 0 / .35));
+  --ring: light-dark(#3d8bfd14, #3d8bfd1c);
+  font: 16px/1.5 system-ui, "Noto Sans", "Segoe UI", sans-serif;
+  accent-color: var(--accent);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; min-height: 100vh; background: var(--page); color: var(--text); display: grid; justify-items: center; align-content: start; overflow-x: hidden;
+  position: relative;
+}
+/* Two rings of the logo, far away and quiet. */
+body::before, body::after { content: ""; position: fixed; border-radius: 50%; pointer-events: none; border: 74px solid var(--ring); z-index: 0; }
+body::before { width: 620px; height: 620px; right: -250px; top: -290px; }
+body::after { width: 460px; height: 460px; left: -250px; bottom: -250px; border-width: 54px; }
+main { position: relative; z-index: 1; width: min(900px, 100% - 48px); padding: clamp(28px, 9vh, 104px) 0 48px; display: grid; gap: 26px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 34px; line-height: 1.2; font-weight: 650; letter-spacing: -.01em; }
+h2 { font-size: 17px; font-weight: 650; }
+img { -moz-context-properties: fill, fill-opacity; fill: currentColor; fill-opacity: 1; display: block; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+header { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+#date { color: var(--muted); font-size: 18px; margin-top: 2px; }
+#clock { font-size: 52px; line-height: 1; font-weight: 300; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+#search {
+  display: flex; align-items: center; gap: 14px; height: 66px; padding: 0 9px 0 22px; border-radius: 33px; background: var(--card);
+  border: 1px solid var(--line); box-shadow: 0 10px 30px var(--shade);
+}
+#search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent), 0 10px 30px var(--shade); }
+#search img { width: 24px; height: 24px; color: var(--accent); flex: none; }
+#search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: inherit; font: inherit; font-size: 18px; outline: none; }
+#search input::placeholder { color: var(--muted); opacity: 1; }
+
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:disabled { opacity: .45; cursor: default; }
+#search button, .main {
+  background: linear-gradient(120deg, #1f63e0, #0a74b5); color: #fff; font-weight: 650; border-radius: 24px; height: 48px; padding: 0 28px;
+}
+#search button:hover, .main:hover { filter: brightness(1.1); }
+.soft, .danger { min-height: 44px; padding: 8px 18px; border-radius: 22px; background: var(--sunk); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.soft:hover:not(:disabled) { background: var(--hover); }
+.soft img, .danger img { width: 18px; height: 18px; }
+.danger { color: var(--bad); }
+.danger:hover { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.quiet { color: var(--accent); font-weight: 600; min-height: 36px; padding: 4px 14px; border-radius: 18px; }
+.quiet:hover { background: var(--hover); }
+.round { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.round:hover { background: var(--hover); }
+.round img { width: 18px; height: 18px; }
+
+.bar { display: flex; align-items: center; gap: 6px; min-height: 36px; margin-bottom: 8px; }
+.bar h2 { margin-inline-end: auto; }
+#edit-words { color: var(--muted); font-size: 14px; }
+#tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 100px), 1fr)); gap: 12px; }
+.tile {
+  position: relative; width: 100%; display: grid; justify-items: center; align-content: center; gap: 10px; height: 112px; padding: 12px 6px 10px; border-radius: 20px;
+  background: var(--card); border: 1px solid var(--line); color: var(--text); text-decoration: none; transition: transform .12s, box-shadow .12s, border-color .12s;
+}
+.tile:hover { border-color: var(--accent); box-shadow: 0 8px 20px var(--shade); transform: translateY(-2px); }
+.face { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: light-dark(#eef3fc, #f3f7ff); color: #1b62d6; }
+.face img { width: 30px; height: 30px; border-radius: 6px; }
+.letter { color: #fff; font-size: 21px; font-weight: 700; }
+.name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; padding: 0 4px; }
+.pen { position: absolute; top: 8px; inset-inline-end: 8px; width: 16px; height: 16px; color: var(--muted); }
+.add { border-style: dashed; background: none; }
+.add .face { background: var(--sunk); color: var(--accent); }
+.lifted { opacity: .4; }
+.here .tile { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+
+#shield {
+  display: flex; align-items: center; gap: 16px; width: 100%; padding: 14px 20px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); text-align: start;
+}
+#shield > img:first-child { width: 30px; height: 30px; flex: none; color: var(--muted); }
+#shield[data-level="on"] > img:first-child { color: var(--good); }
+#shield[data-level="warn"] > img:first-child { color: var(--warn); }
+#shield[data-level="off"] > img:first-child { color: var(--bad); }
+#shield:hover { border-color: var(--accent); }
+.words { flex: 1; display: grid; min-width: 0; }
+.words strong { font-weight: 650; }
+.words span { color: var(--muted); font-size: 14.5px; }
+.go { width: 18px; height: 18px; color: var(--muted); }
+
+/* ---- add or change a site ---- */
+dialog { border: 1px solid var(--line); border-radius: 24px; background: var(--card); color: var(--text); padding: 26px 28px 22px; width: min(460px, 100vw - 32px); box-shadow: 0 30px 80px rgb(0 0 0 / .35); }
+dialog::backdrop { background: rgb(8 16 38 / .5); }
+dialog h2 { font-size: 21px; margin-bottom: 14px; }
+dialog label { display: block; font-weight: 600; margin: 12px 0 6px; }
+dialog input { width: 100%; height: 46px; padding: 0 14px; border-radius: 13px; border: 1.5px solid var(--line); background: var(--page); color: inherit; font: inherit; }
+#editor-error { color: var(--bad); font-size: 14.5px; min-height: 22px; margin-top: 8px; }
+#move { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 18px; }
+#move .danger { margin-inline-start: auto; }
+dialog menu { display: flex; justify-content: end; gap: 10px; margin: 0; padding: 0; }
+
+/* ---- private window: always the night side of the family colours, like the window around it ---- */
+#private-words { display: none; }
+:root[private] {
+  color-scheme: dark;
+  --page: #1a1238; --card: #281d51; --sunk: #130c2b; --text: #f1ecff; --muted: #c3b7e6; --line: #46377a; --hover: #352866; --accent: #b9a8ff;
+  --ring: #7c5cff1f; --shade: rgb(0 0 0 / .4);
+}
+:root[private] :is(header, #sites) { display: none !important; }
+:root[private] main { gap: 30px; padding-top: clamp(28px, 13vh, 150px); width: min(780px, 100% - 48px); }
+:root[private] #private-words { display: flex; gap: 24px; align-items: start; }
+:root[private] #private-words > img { width: 64px; height: 64px; padding: 13px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); color: var(--accent); flex: none; }
+:root[private] #private-words p { color: var(--muted); margin-top: 10px; max-width: 62ch; }
+:root[private] #search button { background: linear-gradient(120deg, #5b3fd6, #3a55d8); }
+
+@media (max-width: 620px) {
+  #clock { display: none; }
+  h1 { font-size: 28px; }
+  #search button { padding: 0 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile:hover { transform: none; } }
+@media (forced-colors) { .face, .tile, #search, #shield { border: 1px solid; } body::before, body::after { display: none; } }

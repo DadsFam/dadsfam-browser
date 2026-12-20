@@ -1,0 +1,22 @@
+DadsFam Browser
+===============
+
+DadsFam Browser is built on Mozilla's open source browser engine.
+
+The engine is downloaded from Mozilla and must pass Mozilla's checksum and
+signature checks before it is used. DadsFam then replaces Mozilla's names,
+logos and a few interface words with DadsFam's own, and adds DadsFam's
+security settings, start page and look.
+
+Mozilla's engine is covered by the Mozilla Public License 2.0:
+https://www.mozilla.org/MPL/2.0/
+Mozilla's source code is available from https://github.com/mozilla-firefox/firefox
+and DadsFam's changes (the engine tool and the exact text and picture
+replacements) are in the DadsFam Browser source package.
+
+DadsFam is not part of, or endorsed by, Mozilla. Mozilla's trademarks are
+not used in DadsFam Browser's name or logo.
+
+The DadsFam parts (launcher, updater, engine tool, settings, window
+layer, start page, look, icons and artwork) are (c) DadsFam and come under the
+same Mozilla Public License 2.0, which follows below.
