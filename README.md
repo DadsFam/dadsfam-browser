@@ -12,8 +12,16 @@ is DadsFam's. DadsFam is not part of, or endorsed by, Mozilla.
 
 ## What it does
 
+- **A window of its own**: one deep navy frame holds the rail, the address bar and the tabs, and the page sits inside it as a
+  rounded card. The selected tab is a bright gradient pill, the address bar floats as an island, and every menu, pop-up,
+  Settings page and question has the same navy heading strip and big, rounded rows. Light and dark looks; high-contrast
+  mode keeps your computer's own colours.
 - **One rail beside the page** for Home, Bookmarks, History, Downloads, Passwords and Shield. Big, clearly labelled buttons,
-  made to be easy for everyone, and they work with the keyboard too.
+  made to be easy for everyone, and they work with the keyboard too. The DadsFam logo at the top is the menu.
+- **A live Shield**: the badge in the address bar counts what was stopped on the page you're on (green when there's nothing,
+  blue when something was blocked, red for a scam or danger). Click it for the numbers by kind (this page, today, this week),
+  a live list of every address that was stopped and who stopped it, a switch to turn Shield off for one site, and a full
+  report with a chart. The numbers are real counts, kept only on your computer.
 - **Adverts, trackers and scams blocked**: uBlock Origin is installed for you with the DadsFam lists, tracker blocking is on
   its strictest, and AdsOff Shield stops known scam and advert addresses before they even load.
 - **No AI**: no chatbot, no AI summaries or link previews, no AI tab grouping, no "smart" window. They're switched off and locked.
@@ -102,6 +110,10 @@ About DadsFam Browser.
 - **Passwords** are encrypted on your computer. A primary password locks them with a password of your own.
 - **Video calls** don't give away your home address, and web pages can't move or resize your window.
 - **Downloads**: you're asked what to do with a new kind of file before anything opens it.
+- **Shield's numbers stay with you**: what was stopped is counted in the browser itself and written to one small file in your
+  profile (`dadsfam-shield.json`): the numbers of the last three months by day and kind, and the blocked addresses of about
+  the last week (at most 300 a day, never the pages you visited). Clearing all your history clears the addresses; private
+  windows are shown live and never written down. Nothing of it is sent anywhere.
 
 Found a security problem? Please write to us through [dadsfam.co.za](https://www.dadsfam.co.za/) rather than opening an issue.
 
@@ -167,6 +179,7 @@ for one start.
 | `tests/test_launcher.py ENGINE LAYER` | The Linux launcher with a real engine: links into an open browser, an update while it's open, restarting with the same tabs, crashes, `dadsfam.plain` |
 | `tests/test_launcher_windows.py RELEASES STAGE` | The Windows launcher in Wine: the first start, restarting into a newer engine with the same tabs, addresses from other programs |
 | `tests/test_start_page.py ENGINE` | The start page and the welcome page: adding, moving and removing sites, searching, light and dark, and that no other page can ask our helper for anything |
+| `tests/test_shield.py ENGINE` | The live Shield on a test site of its own with known advert, tracker, fingerprinter, cryptominer, social, DNS-blocked and scam addresses: exact counts and list, the badge, the panel, the switch for one site, private windows, the start page and report, and that the numbers survive a restart |
 
 `RELEASES` holds Mozilla's untouched files in a folder for each of two versions. `tests/marionette.py` and `tests/screen.sh`
 drive a real browser window on a private screen. `CHANGES.md` lists every setting and policy that changed, with the reason.

@@ -4,10 +4,12 @@
 /* What our start page may ask the browser. The page itself is an ordinary page without any rights, so everything it
  * sends is checked here, and the list below is all there is. */
 
-import { note, safe, START, WELCOME } from "resource://dadsfam/ui/util.sys.mjs";
+import { blocked } from "resource://dadsfam/ui/blocked.sys.mjs";
+import { BASE, note, safe, START, WELCOME } from "resource://dadsfam/ui/util.sys.mjs";
 import { tiles } from "resource://dadsfam/ui/tiles.sys.mjs";
 
-const PAGES = [START, WELCOME];
+const SHIELD = BASE + "shield.html";
+const PAGES = [START, WELCOME, SHIELD];
 const ORIGIN = START.slice(0, START.indexOf("/", START.indexOf("//") + 2));      // resource://dadsfam
 
 function webAddress(text) {
@@ -29,13 +31,28 @@ async function mainBrowser(win) {
 }
 
 const ACTS = {
-  /** Everything the page shows. Nothing private is in here: no history, no names, no counts. */
+  /** Everything the page shows. Nothing private is in here: no history, no names. Of Shield's numbers only today's total. */
   async state({ win }) {
     const shield = win.DadsFam?.parts.shield;
+    const today = await safe("Shield today", async () => blocked.total((await blocked.numbers()).today), null);
     return {
       tiles: await tiles.list(),
       shield: { level: shield?.state.level || "checking", words: shield?.words() || [], rows: (shield?.state.rows || []).map(r => ({ state: r.state, title: r.title })) },
+      blocked: { today },
     };
+  },
+
+  /** The Shield report: the numbers of the last 30 days and the addresses stopped most this week. Only for that page. */
+  async report({ at }) {
+    if (at != SHIELD) throw new Error("no such question");
+    const r = await blocked.report(30);
+    return { ...r, kinds: blocked.KINDS };
+  },
+
+  async "shield-clear"({ at }) {
+    if (at != SHIELD) throw new Error("no such question");
+    await blocked.clear();
+    return true;
   },
 
   /** What somebody typed in the big box: a web address opens, anything else is looked up with their search engine. */
@@ -60,6 +77,7 @@ const ACTS = {
       settings: () => win.openPreferences(),
       look: () => win.openPreferences("appearance"),
       shield: () => parts.shield.open(win),
+      report: () => win.openTrustedLinkIn(SHIELD, "tab"),
       passwords: () => parts.passwords.openManager(win),
       import: () => parts.passwords.importLogins(win),
       addons: () => win.BrowserAddonUI.openAddonsMgr("addons://list/extension"),
@@ -95,8 +113,8 @@ export class DadsFamParent extends JSWindowActorParent {
     const { what, with: value } = message.data;
     if (!Object.hasOwn(ACTS, what)) throw new Error("no such question");
     try {
-      const answer = await ACTS[what]({ win, browser }, value);
-      if (what == "state") this.keepUpToDate(win);
+      const answer = await ACTS[what]({ win, browser, at }, value);
+      if (what == "state" || what == "report") this.keepUpToDate(win);
       return answer;
     } catch (e) {
       if (!/not a web address|no such/.test(String(e))) note(`start page: ${what}`, e);
@@ -104,14 +122,20 @@ export class DadsFamParent extends JSWindowActorParent {
     }
   }
 
-  /** Tell the page when Shield changes its mind, for as long as the page is open. */
+  /** Tell the page when Shield changes its mind or stops something, for as long as the page is open. New numbers are passed
+   * on at most every two seconds: the page asks for them again, and that is all it needs to know. */
   keepUpToDate(win) {
     if (open.has(this)) return;
     open.add(this);
     if (open.watching) return;
     open.watching = true;
-    win.DadsFam?.parts.shield?.watch(() => {
-      for (const actor of open) safe("start page", () => actor.sendAsyncMessage("Changed", {}));
+    const tell = () => { for (const actor of open) safe("start page", () => actor.sendAsyncMessage("Changed", {})); };
+    win.DadsFam?.parts.shield?.watch(tell);
+    let later = null;
+    blocked.watch(() => {
+      if (later || !open.size) return;
+      later = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
+      later.initWithCallback(() => { later = null; tell(); }, 2000, Ci.nsITimer.TYPE_ONE_SHOT);
     });
   }
 

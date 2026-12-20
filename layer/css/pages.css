@@ -40,7 +40,7 @@
 
       --card-background-color: light-dark(#ffffff, #192850) !important;
       --card-border-color: var(--df-line) !important;
-      --card-border-radius: 20px !important;
+      --card-border-radius: 16px !important;
       --card-border-radius-compact: 16px !important;
       --card-box-shadow: var(--df-shadow-small) !important;
       --card-box-shadow-hover: 0 8px 26px light-dark(rgba(20, 40, 90, .16), rgba(0, 0, 0, .45)) !important;
@@ -60,7 +60,7 @@
       --table-header-text-color: var(--df-text) !important;
       --table-row-background-color: transparent !important;
       --table-row-background-color-alternate: light-dark(#f1f5fd, #16244a) !important;
-      --dialog-border-radius: 22px !important;
+      --dialog-border-radius: 16px !important;
     }
     @media not (prefers-contrast) {
       :root:root { --select-border-color: transparent !important; }
@@ -91,7 +91,7 @@
     margin-block: 24px !important;
     padding: 16px 10px 12px 14px !important;
     border: 1px solid var(--df-line) !important;
-    border-radius: 22px !important;
+    border-radius: 16px !important;
     background: var(--card-background-color) !important;
     box-shadow: var(--df-shadow-small) !important;
     @media not (forced-colors) {
@@ -102,15 +102,37 @@
   }
   .page-nav-icon {
     box-sizing: content-box !important;
-    padding: 8px !important;
-    border-radius: 11px !important;
+    padding: 7px !important;
+    border-radius: 50% !important;
     background: var(--df-accent-soft) !important;
     color: var(--df-accent-text) !important;
+    fill: currentColor !important;
   }
-  button[selected] > .page-nav-icon { background: var(--df-accent) !important; color: var(--df-on-accent) !important; }
-  .page-nav-heading-wrapper { margin-block: 2px 6px !important; gap: 10px !important; }
-  .page-nav-heading-wrapper > .logo { margin-inline-start: 6px !important; }
-  .page-nav-heading { font-size: 22px !important; letter-spacing: -.01em; }
+  /* where you are: the same gradient pill as the selected tab, its sign on a white round tile
+   * (in high contrast the engine's own selection colours show where you are) */
+  @media not (forced-colors) {
+    button[role="tab"][selected] {
+      background: #4a55f0 var(--df-grad-strong) !important;
+      color: #fff !important;
+      box-shadow: 0 6px 16px -6px rgba(74, 85, 240, .7) !important;
+    }
+    button[role="tab"][selected] > .page-nav-icon { background: #fff !important; color: #3b63f0 !important; }
+  }
+  /* the heading of a side menu is a navy strip, like the one on top of the menus */
+  .page-nav-heading-wrapper {
+    margin: -6px -2px 10px -6px !important;
+    padding: 12px 14px !important;
+    gap: 12px !important;
+    border-radius: 14px !important;
+    @media not (forced-colors) {
+      background: radial-gradient(130% 150% at 0 0, var(--df-frame-glow), transparent 62%), linear-gradient(140deg, var(--df-frame), var(--df-frame-deep)) !important;
+      color: #fff !important;
+      color-scheme: dark;
+    }
+    @media (forced-colors) { border: 1px solid CanvasText !important; }
+  }
+  .page-nav-heading-wrapper > .logo { margin-inline-start: 0 !important; }
+  .page-nav-heading { font-size: 20px !important; letter-spacing: -.01em; @media not (forced-colors) { color: #fff !important; } }
 
   /* plain information pages: one centred card */
   body.wide-container {
@@ -120,7 +142,7 @@
     margin: 32px auto 48px !important;
     padding: 36px 44px !important;
     border: 1px solid var(--df-line) !important;
-    border-radius: 26px !important;
+    border-radius: 16px !important;
     background: var(--card-background-color) !important;
     box-shadow: var(--df-shadow-small) !important;
   }
@@ -139,7 +161,7 @@
     margin: 32px auto 48px !important;
     padding: 36px 44px !important;
     border: 1px solid var(--df-line) !important;
-    border-radius: 26px !important;
+    border-radius: 16px !important;
     background: var(--card-background-color) !important;
     box-shadow: var(--df-shadow-small) !important;
   }
@@ -148,7 +170,7 @@
 
 @-moz-document url-prefix("about:policies") {
   moz-page-nav { flex: none; width: 250px; }
-  .main-content { margin: 24px !important; padding: 12px 22px 22px !important; border: 1px solid var(--df-line); border-radius: 22px; background: var(--card-background-color); box-shadow: var(--df-shadow-small); }
+  .main-content { margin: 24px !important; padding: 12px 22px 22px !important; border: 1px solid var(--df-line); border-radius: 16px; background: var(--card-background-color); box-shadow: var(--df-shadow-small); }
 }
 
 @-moz-document url-prefix("about:keyboard") {
@@ -174,7 +196,7 @@
   #setting-control-relayIntegration, #setting-control-linkPreviewEnabled { display: none !important; }
 
   .df-update-card { display: grid; gap: 12px; margin-block: 6px 22px; padding: 22px 26px; border: 1px solid var(--df-line);
-    border-radius: 22px; background: var(--card-background-color); box-shadow: var(--df-shadow-small); }
+    border-radius: 16px; background: var(--card-background-color); box-shadow: var(--df-shadow-small); }
   .df-update-head { display: flex; align-items: center; gap: 16px; }
   .df-update-logo { width: 52px; height: 52px; flex: none; }
   .df-update-names { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -197,11 +219,69 @@
   #search-container { background: var(--df-ground) !important; padding-block: 24px 14px !important; flex-direction: column-reverse !important; gap: 10px !important; }
   #searchInput { --input-min-height: 48px !important; --input-search-border-radius: 24px !important; --input-search-icon-size: 18px !important; font-size: 16px; }
   moz-box-link[iconsrc$="organizational-unit.svg"] { --nav-notice-background-color: transparent !important; --nav-notice-text-color: var(--df-muted) !important; --box-border-color: transparent !important; --size-item-xlarge: 26px !important; margin-top: -4px; }
-  moz-page-header { --font-size-heading-xlarge: 28px !important; --font-size-heading-large: 28px !important; margin-block: 8px 4px; }
-  .heading > .icon { width: 24px !important; height: 24px !important; color: var(--df-accent-text) !important; }
+  moz-page-header { --font-size-heading-xlarge: 26px !important; --font-size-heading-large: 26px !important; margin-block: 8px 6px; }
+  .heading > .icon { width: 22px !important; height: 22px !important; color: var(--df-accent-text) !important; }
+  @media not (forced-colors) {
+    .page-header-container {
+      padding: 16px 20px !important;
+      border-radius: 16px !important;
+      background: radial-gradient(120% 160% at 0 0, var(--df-frame-glow), transparent 60%), linear-gradient(140deg, var(--df-frame), var(--df-frame-deep)) !important;
+      color: #fff !important;
+      color-scheme: dark;
+      box-shadow: 0 10px 26px -14px rgba(8, 14, 40, .7);
+    }
+    .page-header-container h1 { color: #fff !important; }
+    .page-header-container .heading > .icon { box-sizing: content-box !important; padding: 8px !important; border-radius: 50% !important; background: #fff !important; color: #3b63f0 !important; }
+    .page-header-container .description { color: var(--df-frame-muted) !important; }
+    .page-header-container a { color: #b9c6ff !important; }
+
+    /* big switches: the moz-checkbox inside, the older tick boxes, and our own */
+    input#input[type="checkbox"], checkbox > .checkbox-check, .df-update-every > input[type="checkbox"] {
+      appearance: none !important;
+      box-sizing: border-box !important;
+      flex: none !important;
+      width: 46px !important;
+      height: 26px !important;
+      margin-block: -3px 0 !important;
+      border: 0 !important;
+      border-radius: 13px !important;
+      background:
+        radial-gradient(circle closest-side, #fff calc(100% - 1.5px), transparent) no-repeat 3px 50% / 20px 20px,
+        linear-gradient(light-dark(#b4c0da, #3d4f84), light-dark(#b4c0da, #3d4f84)) !important;
+      box-shadow: inset 0 1px 2px light-dark(rgba(20, 40, 90, .18), rgba(0, 0, 0, .35)) !important;
+      transition: background-position .16s ease !important;
+    }
+    input#input[type="checkbox"]:checked, checkbox > .checkbox-check[checked], .df-update-every > input[type="checkbox"]:checked {
+      background:
+        radial-gradient(circle closest-side, #fff calc(100% - 1.5px), transparent) no-repeat calc(100% - 3px) 50% / 20px 20px,
+        linear-gradient(135deg, #3b63f0, #6a46f0) !important;
+      box-shadow: 0 4px 12px -4px rgba(74, 85, 240, .65) !important;
+    }
+    input#input[type="checkbox"]:disabled, checkbox[disabled] > .checkbox-check, .df-update-every > input[type="checkbox"]:disabled { opacity: .5 !important; }
+    :is(label, checkbox):hover > :is(input#input[type="checkbox"]:not(:checked, :disabled), .checkbox-check:not([checked])) {
+      background:
+        radial-gradient(circle closest-side, #fff calc(100% - 1.5px), transparent) no-repeat 3px 50% / 20px 20px,
+        linear-gradient(light-dark(#a3b1d1, #4a5d96), light-dark(#a3b1d1, #4a5d96)) !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      input#input[type="checkbox"], checkbox > .checkbox-check, .df-update-every > input[type="checkbox"] { transition: none !important; }
+    }
+  }
   legend > .icon { color: var(--df-accent-text) !important; }
   setting-group { margin-bottom: 0 !important; }
+  /* The engine's monthly count knows only its own tracker lists and stays at 0 here. Shield's real numbers (everything
+     that was stopped, by kind) are in the Shield report, which "See your privacy report" opens. */
+  p:is([data-l10n-id="security-privacy-status-trackers-label"], [data-l10n-id="security-privacy-status-pending-trackers-label"]) { display: none !important; }
+  li.status-ok:not(:has(:is(p, small):not([data-l10n-id$="trackers-label"]))) { display: none !important; }
+  :is(#strictEnabled, #customEnabled) { font-size: inherit !important; }
 
+  /* the small windows inside Settings: their heading on the navy strip */
+  @media not (forced-colors) {
+    .dialogTitleBar { margin: 8px 8px 0 !important; padding: 6px 6px 6px 16px !important; border: 0 !important; border-radius: 12px !important;
+      background: radial-gradient(130% 160% at 0 0, var(--df-frame-glow), transparent 62%), linear-gradient(140deg, var(--df-frame), var(--df-frame-deep)) !important; color: var(--df-frame-text) !important; color-scheme: dark; }
+    .dialogTitle { color: inherit !important; text-align: start !important; font-size: 15px !important; }
+    .dialogClose { color: var(--df-frame-text) !important; --button-background-color-ghost-hover: var(--df-frame-chip-hover) !important; }
+  }
   @media (max-width: 950px) {
     #categories { width: auto !important; --page-nav-margin-inline-start: 14px !important; padding: 12px 8px !important; }
     .main-content { padding-inline: 18px !important; }
@@ -237,7 +317,7 @@
   header { padding: 2px 6px 14px !important; background: none !important; }
   login-list, login-item, login-intro {
     border: 1px solid var(--df-line) !important;
-    border-radius: 22px !important;
+    border-radius: 16px !important;
     background: var(--card-background-color) !important;
     box-shadow: var(--df-shadow-small);
   }
@@ -256,11 +336,17 @@
 
 @-moz-document url-prefix("about:downloads") {
   #contentAreaDownloadsView { padding: 44px max(24px, (100% - 860px) / 2) !important; }
-  #contentAreaDownloadsView::before { content: "Downloads"; font-size: 30px; font-weight: 650; letter-spacing: -.01em; margin-bottom: 18px; }
+  #contentAreaDownloadsView::before {
+    content: "Downloads"; margin-bottom: 16px; padding: 16px 22px; border-radius: 16px;
+    font-size: 26px; font-weight: 650; letter-spacing: -.01em; color: #fff;
+    background: radial-gradient(120% 160% at 0 0, var(--df-frame-glow), transparent 60%), linear-gradient(140deg, var(--df-frame), var(--df-frame-deep));
+    box-shadow: 0 10px 26px -14px rgba(8, 14, 40, .7);
+  }
+  @media (forced-colors) { #contentAreaDownloadsView::before { background: Canvas; color: CanvasText; border: 1px solid CanvasText; } }
   #downloadsListBox {
     margin: 0 !important;
     border: 1px solid var(--df-line) !important;
-    border-radius: 22px !important;
+    border-radius: 16px !important;
     background: var(--card-background-color) !important;
     box-shadow: var(--df-shadow-small);
     padding: 8px !important;
@@ -273,7 +359,7 @@
     margin: 0 !important;
     padding: 220px 24px 44px !important;
     border: 1px solid var(--df-line);
-    border-radius: 26px;
+    border-radius: 16px;
     background: var(--card-background-color) url("chrome://global/skin/illustrations/kit-happy.svg") center 32px / 240px 180px no-repeat;
     box-shadow: var(--df-shadow-small);
     font-size: 17px !important;
@@ -291,7 +377,7 @@
   }
   .toolbar { border-radius: 22px !important; padding-block: 8px !important; padding-inline: 6px !important; width: 38px !important; background: var(--popup-background) !important; box-shadow: 0 8px 28px rgba(20, 40, 90, .16) !important; }
   .toolbar-button { width: 38px !important; height: 38px !important; border-radius: 16px !important; margin: 2px 0 !important; background-size: 18px !important; }
-  .dropdown-popup { border-radius: 20px !important; box-shadow: 0 14px 44px rgba(10, 24, 60, .24) !important; }
+  .dropdown-popup { border-radius: 16px !important; box-shadow: 0 14px 44px rgba(10, 24, 60, .24) !important; }
 }
 
 /* ---- something went wrong: no page, no connection, not safe ---- */
@@ -308,7 +394,7 @@
     margin: auto !important;
     padding: 38px 46px !important;
     border: 1px solid var(--df-line) !important;
-    border-radius: 28px !important;
+    border-radius: 16px !important;
     background: var(--card-background-color) !important;
     box-shadow: 0 14px 44px light-dark(rgba(20, 40, 90, .12), rgba(0, 0, 0, .35)) !important;
   }
@@ -325,7 +411,7 @@
   .felt-privacy-container #error-intro { text-align: center; }
   .felt-privacy-container :is(moz-button-group, .search-cta-buttons) { display: flex !important; justify-content: center !important; margin-block: 18px 6px !important; }
   net-error-card { display: block; width: min(680px, 100%) !important; margin: auto !important; }
-  .advanced-container { margin-top: 24px; padding: 18px 22px; border-radius: 18px; background: var(--background-color-box-info); }
+  .advanced-container { margin-top: 24px; padding: 18px 22px; border-radius: 16px; background: var(--background-color-box-info); }
   .button-container { display: flex !important; flex-wrap: wrap; gap: 10px; }
   .button-container > button { margin-inline: 0 !important; min-height: 42px; padding-inline: 22px !important; border-radius: 21px !important; }
 }
@@ -354,7 +440,7 @@
     body > .container { border-color: #ffffff2e !important; }
     .title { fill: #ffffff !important; }
     #errorDescriptionContainer { position: static !important; margin: 22px 0 0 !important; }
-    .error-description { background: #ffffff1f !important; color: #ffffff !important; border-radius: 18px; max-width: none !important; padding: 18px 22px !important; border: 0 !important; box-shadow: none !important; }
+    .error-description { background: #ffffff1f !important; color: #ffffff !important; border-radius: 16px; max-width: none !important; padding: 18px 22px !important; border: 0 !important; box-shadow: none !important; }
     .error-description > p { padding: 0 0 8px !important; }
     .error-description a { color: #ffffff !important; }
   }

@@ -53,6 +53,7 @@ export const DadsFam = {
     else if (topic == "final-ui-startup") {
       safe("styles", () => this.loadStyles());
       safe("pages", () => this.load("pages")?.start());
+      safe("Shield counts", () => this.load("blocked")?.start());       // before the first page asks for anything
     } else if (topic == "chrome-document-global-created") safe("new window", () => this.newDocument(subject));
     else if (topic == "browser-delayed-startup-finished") safe("window ready", () => this.windowReady(subject));
   },
@@ -99,7 +100,7 @@ export const DadsFam = {
     this.browserWindow(win, true);
     if (!win.document.documentElement.hasAttribute("dadsfam")) return;
     win.DadsFam = this;
-    for (const name of ["rail", "setup", "windows", "pages", "menu", "shield", "passwords", "extras", "updates", "updater"]) {
+    for (const name of ["rail", "setup", "windows", "pages", "menu", "shield", "address", "passwords", "extras", "updates", "updater"]) {
       const part = this.load(name);
       if (part?.ready) safe(`${name} in this window`, () => part.ready(win));
     }
@@ -139,7 +140,9 @@ export const DadsFam = {
     const root = win?.document?.documentElement;
     const missing = [];
     if (!root?.hasAttribute("dadsfam")) missing.push("our window layer");
-    for (const id of ["dadsfam-rail", "nav-bar", "urlbar", "tabbrowser-tabs", "PanelUI-menu-button"]) {
+    // The rail may be hidden on purpose (Settings, Appearance): then it isn't asked for, and the menu sits in the top row.
+    const railHidden = root?.getAttribute("dadsfam-rail") == "hidden";
+    for (const id of [...(railHidden ? [] : ["dadsfam-rail"]), "nav-bar", "urlbar", "tabbrowser-tabs", "PanelUI-menu-button"]) {
       const box = win?.document?.getElementById(id)?.getBoundingClientRect();
       if (!box || !box.width || !box.height) missing.push(id);
     }

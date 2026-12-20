@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<title>Shield report</title>
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<link rel="icon" href="icons/shield-check.svg">
+<link rel="stylesheet" href="start.css">
+<link rel="stylesheet" href="shield.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <span class="mark"><img src="icons/shield-check.svg" alt=""></span>
+    <div>
+      <h1>Shield report</h1>
+      <p class="lead">What Shield stopped on this computer: adverts, trackers and scam sites. These numbers never leave it.</p>
+    </div>
+  </header>
+
+  <p id="no-helper" class="card plain" hidden>This page shows Shield's numbers inside DadsFam Browser. Open it from Shield, in the address bar.</p>
+
+  <section class="kpis" aria-label="Totals">
+    <div class="kpi"><span class="kpi-label">Today</span><span class="kpi-value" id="k-today">–</span></div>
+    <div class="kpi"><span class="kpi-label">This week</span><span class="kpi-value" id="k-week">–</span></div>
+    <div class="kpi"><span class="kpi-label">Last 30 days</span><span class="kpi-value" id="k-month">–</span></div>
+    <div class="kpi"><span class="kpi-label" id="k-ever-label">Since the start</span><span class="kpi-value" id="k-ever">–</span></div>
+  </section>
+
+  <section class="card" aria-labelledby="chart-title">
+    <div class="card-head">
+      <h2 id="chart-title">Stopped per day</h2>
+      <p class="sub">The last 30 days. Point at a day, or move along with the arrow keys, for what it was.</p>
+    </div>
+    <div id="chart" class="chart"></div>
+    <div id="tip" class="tip" role="status" hidden></div>
+    <details class="table-view">
+      <summary>Show the numbers as a table</summary>
+      <div class="table-wrap"><table id="days"><thead></thead><tbody></tbody></table></div>
+    </details>
+  </section>
+
+  <div class="two">
+    <section class="card" aria-labelledby="kinds-title">
+      <h2 id="kinds-title">This week, by kind</h2>
+      <ol id="kinds" class="meters"></ol>
+    </section>
+    <section class="card" aria-labelledby="hosts-title">
+      <h2 id="hosts-title">Stopped most this week</h2>
+      <table id="hosts" class="hosts"><thead><tr><th scope="col">Address</th><th scope="col">What</th><th scope="col" class="n">Times</th></tr></thead><tbody></tbody></table>
+      <p id="hosts-empty" class="empty" hidden>Nothing stopped this week yet.</p>
+    </section>
+  </div>
+
+  <section class="card about" aria-labelledby="about-title">
+    <h2 id="about-title">About these numbers</h2>
+    <ul>
+      <li>Counted when uBlock Origin, AdsOff Shield DNS or the browser's tracker and scam lists stop something a page asked for. Each request counts once, whoever stopped it. Nothing is estimated.</li>
+      <li>Kept on this computer only: the numbers for 92 days, the stopped addresses for 8 days. Private windows are never written down.</li>
+      <li>Clearing your history clears the stopped addresses too.</li>
+    </ul>
+    <button id="clear" class="danger" type="button"><img src="icons/trash.svg" alt="">Clear Shield's numbers</button>
+  </section>
+</main>
+<script src="ask.js"></script>
+<script src="shield.js"></script>
+</body>
+</html>

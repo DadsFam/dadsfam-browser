@@ -1,19 +1,11 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
  * distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-/* Small touches in the window: the word beside the address, which rail button is "on", and the loading line. */
+/* Small touches in the window: which rail button is "on", the loading line, and where some pop-ups open. */
 
-import { besideRail, el, safe, START, xul } from "resource://dadsfam/ui/util.sys.mjs";
+import { besideRail, el, safe, START } from "resource://dadsfam/ui/util.sys.mjs";
 
 const SIDEBARS = { viewBookmarksSidebar: "dadsfam-bookmarks-button", viewHistorySidebar: "dadsfam-history-button" };
-
-/** "Secure" in words beside the address. The engine itself only says something when a page is not secure. */
-function chip(win) {
-  const box = win.document.getElementById("trust-icon-container");
-  if (!box || win.document.getElementById("dadsfam-chip")) return;
-  const word = xul(win.document, "label", { id: "dadsfam-chip", value: "Secure", crop: "end" });
-  (win.document.getElementById("trust-label") || box.lastChild).after(word);
-}
 
 /** Light up Bookmarks or History while its list is open beside the page, and Home on the start page. */
 function railState(win) {
@@ -30,21 +22,11 @@ function railState(win) {
     const start = at.split("?")[0] == START;
     mark("home-button", start);
     doc.documentElement.toggleAttribute("dadsfam-start", start);
-    secure();
-  };
-  /* The word "Secure" needs three things: the address, the connection, and a page that really came from there. A warning
-     page has the address of the site in the address bar too, but nothing of it was shown. */
-  const secure = () => {
-    const page = win.gBrowser.selectedBrowser, came = page.documentURI?.spec || "";
-    const safely = !!(win.gBrowser.securityUI?.state & Ci.nsIWebProgressListener.STATE_IS_SECURE);
-    doc.documentElement.toggleAttribute("dadsfam-https", safely && came.startsWith("https://") && !!page.currentURI?.schemeIs("https"));
   };
   win.gBrowser.addProgressListener({
     QueryInterface: ChromeUtils.generateQI(["nsIWebProgressListener", "nsISupportsWeakReference"]),
     onLocationChange() { safe("rail state", home); },
-    onSecurityChange() { safe("secure word", secure); },
-    onStateChange() { safe("secure word", secure); },
-    onProgressChange() {}, onStatusChange() {}, onContentBlockingEvent() {},
+    onSecurityChange() {}, onStateChange() {}, onProgressChange() {}, onStatusChange() {}, onContentBlockingEvent() {},
   });
   home();
 }
@@ -107,7 +89,6 @@ export const extras = {
     safe("pop-ups beside the rail", () => railPopups(win));
     safe("bookmarks row", () => bookmarksRow(win));
     safe("saved hint", () => savedWhere(win));
-    safe("secure word", () => chip(win));
     safe("rail state", () => railState(win));
     safe("tabs down the side", () => tabsDownTheSide(win));
     safe("loading line", () => loadingLine(win));

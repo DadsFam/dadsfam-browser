@@ -29,7 +29,9 @@ sys.path.insert(0, HERE)
 from marionette import Browser  # noqa: E402
 
 ENGINE, KEY, OTHER = sys.argv[1:4]
-NEW = "2.1.1"
+# the "newer version" on the pretend GitHub: this one with its last number one up (3.0.0 -> 3.0.1)
+_v = open(os.path.join(ROOT, "VERSION")).read().strip().split(".")
+NEW = ".".join(_v[:-1] + [str(int(_v[-1]) + 1)])
 U = 'const { updater, compare, sumFor, signedByUs, setupSays, keyId, assetName, VERSION } = ChromeUtils.importESModule("resource://dadsfam/ui/updater.sys.mjs");'
 results = []
 

@@ -6,8 +6,9 @@
 import { BASE, pref, safe, START, WELCOME } from "resource://dadsfam/ui/util.sys.mjs";
 
 const PRIVATE = START + "?private";
-/** The engine's own pages that ours stand in for. */
-const INSTEAD = { "about:home": START, "about:newtab": START, "about:welcome": WELCOME, "about:privatebrowsing": PRIVATE };
+const SHIELD = BASE + "shield.html";
+/** The engine's own pages that ours stand in for. The engine's privacy report is the Shield report here, with real numbers. */
+const INSTEAD = { "about:home": START, "about:newtab": START, "about:welcome": WELCOME, "about:privatebrowsing": PRIVATE, "about:protections": SHIELD };
 
 /* Version 1 was always dark, and kept that in the engine's folder, not in people's own settings. Somebody who is used to
  * it shouldn't find a white window after the update. New people get light or dark by their computer's own choice. */
@@ -63,7 +64,7 @@ export const pages = {
         esModuleURI: BASE + "ui/actors/DadsFamChild.sys.mjs",
         events: { DOMDocElementInserted: { wantUntrusted: true }, "DadsFam:Ask": { capture: true, wantUntrusted: true } },
       },
-      matches: [START + "*", WELCOME + "*"],
+      matches: [START + "*", WELCOME + "*", SHIELD + "*"],
       messageManagerGroups: ["browsers"],
       // Our pages run in an ordinary, locked-down page process. DadsFamParent checks who is asking, and what for.
       safeForUntrustedWebProcess: true,
@@ -76,9 +77,9 @@ export const pages = {
     if (first instanceof Ci.nsISupportsString) first.data = swap(first.data);
     else if (typeof first == "string") win.arguments[0] = swap(first);
     safe("pages without an address", () => {
-      for (const url of [START, WELCOME]) {
+      for (const url of [START, WELCOME, SHIELD]) {
         if (!win.gInitialPages.includes(url)) win.gInitialPages.push(url);
-        win.gPageIcons[url] = "chrome://branding/content/icon32.png";
+        win.gPageIcons[url] = url == SHIELD ? BASE + "icons/shield-check.svg" : "chrome://branding/content/icon32.png";
       }
     });
   },

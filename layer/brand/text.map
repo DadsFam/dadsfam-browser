@@ -139,3 +139,6 @@
 */browser/*.ftl	= Gray	= Grey
 */browser/*.ftl	Apply gray theme	Apply grey theme
 */toolkit/*.ftl	= Gray	= Grey
+# The way out of a page that was stopped as a scam or as dangerous (British English says "Go backwards" there).
+*/browser/safebrowsing/blockedSite.ftl	safeb-palm-accept-label = Go backwards\n	safeb-palm-accept-label = Go back to safety\n
+*/browser/safebrowsing/blockedSite.ftl	safeb-palm-accept-label = Go back\n	safeb-palm-accept-label = Go back to safety\n

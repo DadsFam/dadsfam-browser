@@ -22,6 +22,7 @@ import time
 from urllib.parse import unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+VERSION = open(os.path.join(os.path.dirname(HERE), "VERSION")).read().strip()
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 from marionette import Browser, BrowserError  # noqa: E402
@@ -214,7 +215,7 @@ try:
     print("the first start")
     v = start("--version")
     out = v.communicate(timeout=60)[0]
-    ok("--version says what it is", f"DadsFam Browser 2." in out and "engine " + NEW in out, out)
+    ok("--version says what it is", f"DadsFam Browser {VERSION}," in out and "engine " + NEW in out, out)
     start()
     b = attach()
     at = b.js(WHERE)

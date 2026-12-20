@@ -63,15 +63,15 @@ xul|button[dlgtype], xul|window:root xul|button:not(.ghost-button, .expander-up,
   margin: 4px !important;
   padding: 4px 18px !important;
   border: 1px solid transparent !important;
-  border-radius: 18px !important;
-  background: light-dark(#dfe8f8, #22335e) !important;
+  border-radius: 999px !important;
+  background: light-dark(#e3e9f8, #24305e) !important;
   color: var(--df-text) !important;
   font-weight: 600 !important;
 }
 xul|button[dlgtype] > .button-box, xul|window:root xul|button > .button-box { appearance: none !important; border: 0 !important; padding: 0 !important; }
 :is(xul|button[dlgtype], xul|window:root xul|button:not(.ghost-button, .expander-up, .expander-down), :is(xul|window:root, xul|dialog) xul|menulist):not([disabled]):hover { background: light-dark(#d0ddf5, #2b3f72) !important; }
-:is(xul|button[dlgtype], xul|window:root xul|button):not([disabled])[default] { background: var(--df-accent) !important; color: var(--df-on-accent) !important; }
-:is(xul|button[dlgtype], xul|window:root xul|button):not([disabled])[default]:hover { background: var(--df-accent-hover) !important; }
+:is(xul|button[dlgtype], xul|window:root xul|button):not([disabled])[default] { background: #4a55f0 linear-gradient(135deg, #3b63f0, #6a46f0) !important; color: #fff !important; box-shadow: 0 6px 16px -6px rgba(74, 85, 240, .7) !important; }
+:is(xul|button[dlgtype], xul|window:root xul|button):not([disabled])[default]:hover { background: #4a55f0 linear-gradient(135deg, #3456e0, #5d3ce0) !important; }
 :is(xul|button[dlgtype], xul|window:root xul|button):focus-visible { outline: 2px solid var(--df-accent) !important; outline-offset: 2px !important; }
 :is(xul|button[dlgtype], xul|window:root xul|button)[disabled] { opacity: .45 !important; }
 :is(xul|window:root, xul|dialog) xul|menulist { padding-inline: 14px 10px !important; }
@@ -97,9 +97,50 @@ xul|tabs { border-color: var(--df-line) !important; }
 xul|window:root xul|tabs > xul|tab, xul|dialog xul|tabs > xul|tab {
   appearance: none !important; min-height: 34px !important; margin: 2px !important; padding: 4px 16px !important; border: 0 !important; border-radius: 17px !important; background: transparent !important; color: var(--df-muted) !important; font-weight: 600 !important;
 }
-xul|window:root xul|tabs > xul|tab[selected], xul|dialog xul|tabs > xul|tab[selected] { background: var(--df-accent-soft) !important; color: var(--df-accent-text) !important; }
+xul|window:root xul|tabs > xul|tab[selected], xul|dialog xul|tabs > xul|tab[selected] { background: #4a55f0 linear-gradient(135deg, #3b63f0, #6a46f0) !important; color: #fff !important; }
 xul|window:root xul|tabpanels, xul|dialog xul|tabpanels { appearance: none !important; background: none !important; border: 0 !important; color: inherit !important; }
 xul|dialog { padding: 18px 20px !important; }
+
+/* A question from the browser or a page: its heading sits on a navy strip, like the head of the pop-ups. */
+:root[subdialog] .titleContainer {
+  display: flex !important;
+  grid-column: 1 / -1 !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 0 12px !important;
+  padding: 11px 16px !important;
+  border-radius: 12px !important;
+  background: radial-gradient(130% 160% at 0 0, var(--df-frame-glow), transparent 62%), linear-gradient(140deg, var(--df-frame), var(--df-frame-deep)) !important;
+  color: var(--df-frame-text) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+}
+:root[subdialog] .titleContainer .titleIcon { -moz-context-properties: fill, stroke !important; fill: currentColor !important; stroke: currentColor !important; }
+:root[subdialog] .titleContainer + .dialogRow #infoTitle { font-weight: 600 !important; }
+/* "Delete browsing data": its heading on the same navy strip */
+#SanitizeDialog #titleRow {
+  margin: 0 0 12px !important; padding: 6px 6px 6px 16px !important; border-radius: 12px !important; color-scheme: dark;
+  background: radial-gradient(130% 160% at 0 0, var(--df-frame-glow), transparent 62%), linear-gradient(140deg, var(--df-frame), var(--df-frame-deep)) !important; color: var(--df-frame-text) !important;
+}
+#SanitizeDialog #titleText { flex: 1 !important; margin: 0 !important; color: inherit !important; text-align: start !important; font-size: 16px !important; }
+#SanitizeDialog #sanitizeDialogClose { color: var(--df-frame-text) !important; --button-background-color-ghost-hover: var(--df-frame-chip-hover) !important; --button-background-color-ghost-active: var(--df-frame-press) !important; }
+/* the signs of a question: ours, on a round tile, instead of the computer's */
+#infoIcon:is(.alert-icon, .question-icon, .message-icon, .error-icon, .authentication-icon) {
+  box-sizing: content-box !important;
+  width: 26px !important;
+  height: 26px !important;
+  padding: 11px !important;
+  margin: 2px 14px 0 0 !important;
+  border-radius: 50% !important;
+  background-color: var(--df-accent-soft) !important;
+  -moz-context-properties: fill, fill-opacity, stroke !important;
+  fill: var(--df-accent-text) !important;
+  stroke: var(--df-accent-text) !important;
+  list-style-image: url("resource://dadsfam/icons/info.svg") !important;
+}
+#infoIcon.question-icon { list-style-image: url("resource://dadsfam/icons/help.svg") !important; }
+#infoIcon.authentication-icon { list-style-image: url("resource://dadsfam/icons/key.svg") !important; }
+#infoIcon:is(.alert-icon, .error-icon) { list-style-image: url("resource://dadsfam/icons/warning.svg") !important; background-color: var(--df-warn-soft) !important; fill: var(--df-warn) !important; stroke: var(--df-warn) !important; }
 #unknownContentType { padding: 18px 20px !important; }
 
 /* ==================================================== library: bookmarks, history and downloads ==================================================== */
@@ -118,12 +159,12 @@ xul|dialog { padding: 18px 20px !important; }
 #places #placesMenu > menu > .menu-icon { color: var(--df-accent-text) !important; fill: currentColor !important; width: 16px !important; height: 16px !important; margin: 0 !important; }
 #places #searchFilter { width: 300px !important; --input-search-border-radius: 20px; --input-min-height: 40px; }
 #places #placesView { background: none !important; border: 0 !important; padding: 0 14px 14px !important; gap: 12px !important; }
-#places #placesList { width: 250px; margin: 0 !important; padding-block: 8px !important; border: 1px solid var(--df-line) !important; border-radius: 18px !important; background: var(--df-card) !important; box-shadow: var(--df-shadow-small) !important; }
+#places #placesList { width: 250px; margin: 0 !important; padding-block: 8px !important; border: 1px solid var(--df-line) !important; border-radius: 16px !important; background: var(--df-card) !important; box-shadow: var(--df-shadow-small) !important; }
 #places #placesView > splitter { width: 8px !important; min-width: 8px !important; margin-inline: -10px !important; background: none !important; border: 0 !important; opacity: 0 !important; }
 #places #contentView { gap: 12px !important; }
-#places #placesViewsBox { border: 1px solid var(--df-line) !important; border-radius: 18px !important; background: var(--df-card) !important; box-shadow: var(--df-shadow-small) !important; }
+#places #placesViewsBox { border: 1px solid var(--df-line) !important; border-radius: 16px !important; background: var(--df-card) !important; box-shadow: var(--df-shadow-small) !important; }
 #places #placeContent { margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
-#places #detailsPane { min-height: 13em !important; padding: 14px 18px !important; border: 1px solid var(--df-line) !important; border-radius: 18px !important; background: var(--df-card) !important; box-shadow: var(--df-shadow-small) !important; }
+#places #detailsPane { min-height: 13em !important; padding: 14px 18px !important; border: 1px solid var(--df-line) !important; border-radius: 16px !important; background: var(--df-card) !important; box-shadow: var(--df-shadow-small) !important; }
 #places #editBookmarkPanelContent { gap: 8px 12px !important; align-items: center !important; }
 #places #editBookmarkPanelContent label { color: var(--df-muted) !important; font-weight: 600 !important; }
 #places #editBookmarkPanelContent input { margin: 0 !important; width: 100%; }
@@ -146,7 +187,7 @@ xul|dialog { padding: 18px 20px !important; }
 #viewGroup { gap: 4px !important; padding: 10px 12px 4px !important; background: none !important; border: 0 !important; appearance: none !important; }
 #viewGroup > radio { appearance: none !important; min-width: 92px !important; padding: 8px 12px !important; border: 0 !important; border-radius: 14px !important; background: none !important; color: var(--df-text) !important; font-weight: 600 !important; }
 #viewGroup > radio:hover { background: var(--df-hover) !important; }
-#viewGroup > radio[selected] { background: var(--df-accent-soft) !important; color: var(--df-accent-text) !important; }
+#viewGroup > radio[selected] { background: #4a55f0 linear-gradient(135deg, #3b63f0, #6a46f0) !important; color: #fff !important; }
 #topBar { background: none !important; border: 0 !important; appearance: none !important; }
 #mainDeck { padding: 4px 18px 16px !important; }
 }

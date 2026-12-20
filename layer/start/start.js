@@ -141,11 +141,19 @@ function shield(s) {
   b.querySelector("strong").textContent = title || "";
   b.querySelector(".words span").textContent = text || "";
 }
+
+/* What Shield stopped today: a number only, never which sites. */
+function today(n) {
+  const box = $("blocked-today");
+  box.hidden = typeof n != "number";
+  if (!box.hidden) box.querySelector("b").textContent = n.toLocaleString("en-ZA");
+}
 $("shield").addEventListener("click", () => ask("open", "shield"));
 
 async function refresh(first) {
   const s = await ask("state");
   shield(s.shield);
+  today(s.blocked?.today);
   $("edit").hidden = false;
   if (first) { list = s.tiles; draw(); }
 }
@@ -154,5 +162,5 @@ refresh(true).catch(() => {
     ["WhatsApp", "https://web.whatsapp.com/"], ["DadsFam", "https://www.dadsfam.co.za/"], ["AdsOff", "https://adsoff.co.za/"]].map(([title, url]) => ({ title, url }));
   draw();
 });
-document.addEventListener("DadsFam:Changed", () => refresh(false).catch(() => {}));
+document.addEventListener("DadsFam:Changed", () => { if (!document.hidden) refresh(false).catch(() => {}); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(!editing && !$("editor").open).catch(() => {}); });

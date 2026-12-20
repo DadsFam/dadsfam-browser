@@ -4,7 +4,8 @@
 /* The DadsFam main menu. It opens from the logo at the top of the rail and replaces the engine's own menu panel. The
  * engine's panel stays where it was: if ours ever fails to open, that one opens instead. */
 
-import { can, el, icon, note, openBeside, panel, pref, run, safe, shortcut } from "resource://dadsfam/ui/util.sys.mjs";
+import { BASE, can, el, icon, note, openBeside, panel, pref, run, safe, shortcut } from "resource://dadsfam/ui/util.sys.mjs";
+import { blocked } from "resource://dadsfam/ui/blocked.sys.mjs";
 import { look } from "resource://dadsfam/ui/look.sys.mjs";
 import { passwords } from "resource://dadsfam/ui/passwords.sys.mjs";
 import { updates } from "resource://dadsfam/ui/updates.sys.mjs";
@@ -41,6 +42,40 @@ function site(url) {
   try { return new URL(url).host.replace(/^www\./, ""); } catch (e) { return ""; }
 }
 
+/* A few rows that belong together, on a card of their own. */
+const group = (m, ...kids) => el(m.doc, "div.df-group", null, ...kids);
+
+/* The top of the menu: a strip of the window's navy with our mark, and Shield's day in one line. */
+function menuHead(m) {
+  const { doc } = m;
+  return el(doc, "div.df-menu-head", null,
+    el(doc, "div.df-menu-brand", null, el(doc, "img.df-menu-logo", { src: BASE + "logo.svg", alt: "" }),
+      el(doc, "span.df-menu-name", null, "DadsFam Browser")),
+    shieldLine(m));
+}
+
+/* Shield at the top of the menu: what it stopped today, one click from the whole story. */
+function shieldLine(m) {
+  const { win, doc } = m;
+  const sub = el(doc, "span.df-item-sub", null, "Counting what was stopped today…");
+  const n = el(doc, "span.df-shield-line-n", { "aria-hidden": "true" });
+  const b = el(doc, "button.df-shield-line", {
+    type: "button",
+    onclick: () => m.pick(() => {
+      const badge = win.document.getElementById("dadsfam-shield-badge");
+      win.DadsFam?.parts?.shield?.open(win, badge && badge.getBoundingClientRect().width ? badge : null);
+    }),
+  }, el(doc, "span.df-shield-line-tile", null, icon(doc, "shield-check")),
+  el(doc, "span.df-item-words", null, el(doc, "span.df-item-text", null, "Shield is on"), sub), n, icon(doc, "chevron-right"));
+  blocked.numbers().then(({ today }) => {
+    const t = blocked.total(today);
+    n.textContent = t.toLocaleString("en-ZA");
+    sub.textContent = t == 1 ? "1 thing stopped today" : `${t.toLocaleString("en-ZA")} things stopped today`;
+    b.title = sub.textContent;
+  }).catch(e => note("menu: Shield numbers", e));
+  return b;
+}
+
 /* ---- the pages of the menu ---- */
 
 const pages = {
@@ -52,6 +87,7 @@ const pages = {
     const tool = (name, text, act, off, keys) => el(doc, "button.df-tool",
       { type: "button", disabled: off, onclick: () => m.pick(act), title: keys ? `${text} (${keys})` : text }, icon(doc, name), el(doc, "span", null, text));
     return [
+      menuHead(m),
       notices(m),
       account(m),
       el(doc, "div.df-tiles", null,
@@ -65,20 +101,18 @@ const pages = {
         tool("save", "Save", () => run(win, "Browser:SavePage"), !can(win, "Browser:SavePage"), key("key_savePage")),
         tool("screenshot", "Picture", () => run(win, "Browser:Screenshot"), !can(win, "Browser:Screenshot"), key("key_screenshot")),
         tool("share", "Send link", () => run(win, "Browser:SendLink"), !isWeb)),
-      line(m),
-      row(m, "bookmark", "Bookmarks", () => m.go("bookmarks"), { more: true }),
-      row(m, "history", "History", () => m.go("history"), { more: true }),
-      tabGroups(m),
-      row(m, "download", "Downloads", () => run(win, "Tools:Downloads"), { keys: key("key_openDownloads") }),
-      row(m, "key", "Passwords", () => passwords.openManager(win)),
-      row(m, "apps", "Add-ons and themes", () => run(win, "Tools:Addons"), { keys: key("key_openAddons") }),
-      line(m),
+      group(m,
+        row(m, "bookmark", "Bookmarks", () => m.go("bookmarks"), { more: true }),
+        row(m, "history", "History", () => m.go("history"), { more: true }),
+        tabGroups(m),
+        row(m, "download", "Downloads", () => run(win, "Tools:Downloads"), { keys: key("key_openDownloads") }),
+        row(m, "key", "Passwords", () => passwords.openManager(win)),
+        row(m, "apps", "Add-ons and themes", () => run(win, "Tools:Addons"), { keys: key("key_openAddons") })),
       appearance(m),
-      line(m),
-      row(m, "settings", "Settings", () => win.openPreferences()),
-      row(m, "toolbox", "More tools", () => m.go("tools"), { more: true }),
-      row(m, "help", "Help and About", () => m.go("help"), { more: true }),
-      line(m),
+      group(m,
+        row(m, "settings", "Settings", () => win.openPreferences()),
+        row(m, "toolbox", "More tools", () => m.go("tools"), { more: true }),
+        row(m, "help", "Help and About", () => m.go("help"), { more: true })),
       row(m, "power", "Close DadsFam Browser", () => run(win, "cmd_quitApplication"), { keys: key("key_quitApplication") }),
     ];
   },

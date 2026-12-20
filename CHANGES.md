@@ -1,3 +1,102 @@
+# 3.0.0, compared with 2.1.0
+
+## What people notice
+
+- **A window that's DadsFam's own, from edge to edge.** One deep navy frame now holds the buttons on the left, the address
+  bar and the tabs, in the light look as well as the dark one, and the page sits inside it as a rounded card. The tab you're
+  on is a bright blue-to-violet pill, every site's icon sits on a small white tile, and back, forward and reload share one
+  rounded button. The DadsFam logo at the top left is the menu.
+- **The address bar floats.** It's a rounded island: the site's name in bold, a small green **Secure** (or a red **Not
+  secure**) and the Shield badge at the start. Click in it for the full address and a big card of suggestions.
+- **Shield shows what it stops, live.** The badge in the address bar counts what was stopped on the page you're on: green
+  when there's nothing to stop, blue with a number when something was blocked, red when a scam or dangerous site was
+  stopped. Click it for
+  - how many adverts, trackers, social trackers, fingerprinters, cryptominers and scam sites were stopped on this page,
+    today and this week,
+  - a live list of every address that was stopped, what it was, and who stopped it (uBlock Origin, AdsOff Shield, tracker
+    blocking or scam protection),
+  - a switch to turn Shield off for one site, and on again, for a site that doesn't work properly,
+  - the full report, with a chart of the last 30 days.
+
+  The start page shows how many things were stopped today. These are real counts of what was actually blocked, each thing
+  counted once, and they stay on your computer.
+- **The same style everywhere.** The menu, the pop-ups (site details, "Allow this site to...?", "Save this password?",
+  downloads, extensions, bookmarks), the questions a page or the browser asks, Settings, add-ons, downloads and passwords all
+  have the same navy heading strip, rounded corners and larger rows. Settings has big on/off switches instead of tick boxes,
+  and questions show our own signs instead of the computer's.
+- **Fixes**
+  - Hiding the buttons on the left (Settings > Appearance) no longer hides the menu: the logo moves to the top row.
+  - The page that stops a scam or a dangerous site offers **Go back to safety** (it said "Go backwards").
+  - Settings no longer shows the engine's "0 trackers blocked over the last month". That count only knew one of the three
+    blockers and stayed at 0. Shield's report has the real numbers.
+
+It starts just as quickly as 2.1.0 and uses about the same memory (measured on the same computer, 2.1.0 and 3.0.0
+started by turns, twelve times each: the window is there in about 0.77 seconds, the first page in about 1 second, and
+about 577 MB with the advert blocker running, against 567 MB). The menu is on the screen in 0.09 seconds, as before.
+
+## The window and everything in it
+
+| Part | 2.1.0 | 3.0.0 |
+|---|---|---|
+| Frame | a light top row in the light look, a navy rail | one navy frame (`#0e1838`, `#0a1029` in the dark look, violet in private windows) around a rounded page card (16 px corners, 8 px gap) |
+| Tabs | flat, the selected one tinted | 38 px pills; the selected one a gradient pill with white words, the others see-through with light words; site icons on white round tiles |
+| Address bar | the engine's shape, a "DadsFam" box at the start | a pill-shaped island (white, or lighter navy in the dark look) with a soft shadow, 15 px text; when not focused the site's name in bold, the Shield badge and a Secure / Not secure chip |
+| Toolbar | separate square buttons | back, forward and reload in one segmented pill with 20 px signs; other buttons on round tiles |
+| Menu button | the logo on the rail; gone when the rail was hidden | always the logo; with the rail hidden it moves to the start of the top row |
+| Our menu | a list | a navy head with the logo, the name and today's Shield count; grouped rows of 38 px, 14 px text |
+| Pop-ups | the engine's headers | navy heading strips (extensions, bookmarks, downloads, site details, sub-pages of the menu); the question of a site ("Allow... ?", "Save this password?") on a navy strip |
+| Questions | the engine's look and the computer's signs | the heading on a navy strip, our own signs on round tiles, pill buttons, the default one with the gradient |
+| Settings and the other built-in pages | cards | navy heading strips for every part and side menu, the current part as a gradient pill, big switches instead of tick boxes, 16 px cards |
+| High-contrast mode | partly | the frame, the buttons on the left, tabs, the menu, pop-ups, Settings and the other built-in pages take the contrast theme's own colours |
+
+Contrast: words on the frame 15.5:1, quieter words 9.4:1 (7.7:1 on a tab), the address bar's words 12.2:1 in the dark look.
+White on the brand gradient `#4f7cff` to `#7c5cff` measures only 3.7:1, so the selected tab and the switches use its deeper
+version, `#3b63f0` to `#6a46f0` (5.0 and 5.6:1).
+
+## How Shield counts
+
+The browser looks at every request that ends, and counts one only when it was stopped:
+
+| Who stopped it | How the browser knows |
+|---|---|
+| uBlock Origin | the engine marks the request as cancelled by an add-on |
+| Tracker blocking (the engine's lists) | the engine's reason on the request: tracker, cryptominer, fingerprinter, social tracker, email tracker; the kind comes from the list that matched |
+| Scam protection | the engine's reason for its scam and danger lists; the whole page is marked as danger and the badge turns red |
+| AdsOff Shield | the connection was refused and the engine's DNS cache holds 0.0.0.0 for the name (that's what Shield's DNS answers for a blocked name) |
+
+A tracker script that is swapped for a harmless stand-in is counted once. The engine sometimes asks twice for the same thing
+(a quick early look and the real request), and a request can end twice: each is counted once. Nothing is estimated.
+
+What is kept: `dadsfam-shield.json` in the profile, written at most every 15 seconds and when the browser closes: the numbers
+by day and kind for 92 days, and the blocked addresses (never the pages) of the last 8 days, at most 300 a day. Private
+windows are shown live and never written down. Clearing all history clears the addresses and keeps the numbers.
+
+**Off for this site** puts the site on the engine's tracker-blocking exceptions and on uBlock Origin's trusted sites, and
+loads the page again; **On** takes it off both. DNS blocking happens before the browser knows which page asked, so it can't
+be turned off for one site.
+
+`tests/test_shield.py` checks all of it on a test site of its own (39 checks).
+
+## Speed
+
+Measured on the same computer the same way as for 2.1.0 (`run30/measure30.py` in the work folder): the final 2.1.0 and
+3.0.0 started by turns, twelve times each, with the computer otherwise busy (load 4 to 10). Medians:
+
+| | 2.1.0 | 3.0.0 |
+|---|---|---|
+| Window first painted | 760 ms | 773 ms (+1.7%) |
+| Window ready (session restored) | 851 ms | 856 ms (+0.5%) |
+| First page painted | 1001 ms | 1014 ms (+1.2%) |
+| Memory of all processes (PSS), uBlock Origin running | 567 MB | 577 MB (+1.8%) |
+| Processes | 13 | 13 |
+| Menu on the screen after a click (two frames) | 87 ms | 91 ms |
+
+The first version of the new frame was a gradient the size of the whole window. When the computer draws without its
+graphics card, as the test computer does, that gradient has to be drawn again behind everything and cost the first frame
+about 50 ms (+6.5%); the first tab and the window's background also faded from the engine's look to ours at every start.
+The frame is now one colour with the glow only in the top left corner, and nothing animates while a window is put
+together. Eleven colour and corner settings that nothing used any more were taken out.
+
 # 2.1.0, compared with 2.0.0
 
 ## What people notice

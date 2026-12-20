@@ -18,6 +18,7 @@ import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+VERSION = open(os.path.join(os.path.dirname(HERE), "VERSION")).read().strip()
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 from marionette import Browser  # noqa: E402
@@ -129,7 +130,7 @@ try:
     print("the first start")
     use("A")
     r = subprocess.run([LAUNCHER, "--version"], env=ENV, stdout=subprocess.PIPE, text=True)
-    ok("--version says what it is", r.stdout.startswith("DadsFam Browser 2.") and ", engine 1" in r.stdout, r.stdout)
+    ok("--version says what it is", r.stdout.startswith(f"DadsFam Browser {VERSION}, engine 1"), r.stdout)
     prefs()
     p = open_it()
     b = ready(Browser.attach(PORT, p))

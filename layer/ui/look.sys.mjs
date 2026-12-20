@@ -25,8 +25,13 @@ export const look = {
   },
 
   rail(win) {
-    const v = pref.str(RAIL, "labels");
-    win.document.documentElement.setAttribute("dadsfam-rail", ["labels", "icons", "hidden"].includes(v) ? v : "labels");
+    const v = pref.str(RAIL, "labels"), doc = win.document;
+    doc.documentElement.setAttribute("dadsfam-rail", ["labels", "icons", "hidden"].includes(v) ? v : "labels");
+    // The logo is the main menu. With the rail hidden it moves to the start of the top row, so the menu is never out of reach.
+    const button = doc.getElementById("PanelUI-button"), bar = doc.getElementById("dadsfam-rail"), row = doc.getElementById("nav-bar");
+    if (!button || !bar || !row || bar.hidden) return;
+    if (v == "hidden" && button.parentNode == bar) row.prepend(button);
+    else if (v != "hidden" && button.parentNode != bar) bar.prepend(button);
   },
 
   get railSize() { return pref.str(RAIL, "labels"); },

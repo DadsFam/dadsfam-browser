@@ -1,0 +1,295 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+ * distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* Menus and the engine's own pop-ups, in the DadsFam look: rounded cards that float, bigger rows, our icons, soft lines.
+ * For every window of the browser. Our own pop-ups (main menu, Shield, Passwords) are in panels.css. */
+
+/* ==================================================== menus ==================================================== */
+
+menupopup:not([type="arrow"], .in-menulist), menupopup.in-menulist:not(#ContentSelectDropdown > menupopup) {
+  --panel-background-color: var(--df-raised) !important;
+  --panel-text-color: var(--df-text) !important;
+  --panel-border-color: var(--df-line) !important;
+  --panel-border-radius: 16px !important;
+  --panel-padding-block: 8px !important;
+  --panel-padding: 8px !important;
+  --panel-box-shadow: var(--df-shadow-pop) !important;
+  --panel-box-shadow-margin: 24px !important;
+  --menuitem-border-radius: 12px !important;
+  --menuitem-padding-block: 9px !important;
+  --menuitem-padding-inline: 12px !important;
+  --menuitem-margin-inline: 0px !important;
+  --menuitem-icon-fill: light-dark(#4a5578, #b3bcda) !important;
+  --menu-arrow-opacity: .6 !important;
+  font-size: 14px !important;
+}
+menupopup > :is(menu, menuitem), menupopup > menugroup > menuitem { -moz-context-properties: fill, fill-opacity, stroke; stroke: var(--menuitem-icon-fill); min-height: 38px !important; }
+menupopup > :is(menu, menuitem) > .menu-icon { margin-inline-end: 12px !important; }
+/* The row under the pointer lights up in the accent, its picture too. */
+menupopup :is(menu, menuitem)[_moz-menuactive]:not([disabled]) { background-color: var(--df-accent-soft) !important; color: var(--df-text) !important; --menuitem-icon-fill: var(--df-accent-text) !important; }
+menupopup :is(menu, menuitem)[_moz-menuactive]:not([disabled]):active { background-color: color-mix(in srgb, var(--df-accent) 22%, transparent) !important; }
+menupopup :is(menu, menuitem)[disabled] > .menu-icon { opacity: .45 !important; }
+menupopup :is(menu, menuitem)[disabled] { color: color-mix(in srgb, var(--df-text) 45%, transparent) !important; }
+menupopup :is(menuitem[type="checkbox"], menuitem[type="radio"])[checked="true"] { color: var(--df-text) !important; }
+menupopup :is(menuitem[type="checkbox"], menuitem[type="radio"]) > .menu-check, menupopup :is(menuitem[type="checkbox"], menuitem[type="radio"]) > .menu-icon { fill: var(--df-accent-text) !important; }
+menuitem > .menu-accel, menu > .menu-accel { color: var(--df-muted) !important; margin-inline-start: 28px !important; font-size: 12.5px !important; }
+menupopup > menuseparator { padding: 6px 12px !important; }
+menupopup > menuseparator::before { border-top-color: var(--df-line) !important; }
+menupopup > menucaption, menupopup > menugroup > menucaption { color: var(--df-muted) !important; font-size: 12px !important; font-weight: 650 !important; padding: 8px 12px 4px !important; }
+
+/* Back, forward, reload and bookmark at the top of the page menu: four tiles. */
+#contentAreaContextMenu > #context-navigation { padding: 2px 2px 4px !important; gap: 6px !important; }
+#contentAreaContextMenu > #context-navigation > menuitem { flex: 1 !important; min-height: 40px !important; border-radius: 12px !important; justify-content: center !important; background-color: var(--df-sunken) !important; padding: 0 !important; }
+#contentAreaContextMenu > #context-navigation > menuitem[_moz-menuactive]:not([disabled]) { background-color: transparent !important; background-image: var(--df-tint) !important; box-shadow: inset 0 0 0 1px var(--df-tint-line) !important; }
+#contentAreaContextMenu > #context-navigation > menuitem > .menu-icon { margin: 0 !important; padding: 0 !important; width: 18px !important; height: 18px !important; }
+
+/* The menu bar's own menus (Alt). */
+#main-menubar > menu { border-radius: 999px !important; padding: 5px 12px !important; margin-inline: 1px !important; border: none !important; &:is([_moz-menuactive], [open]) { background-color: var(--df-hover) !important; color: var(--df-text) !important; } }
+
+/* A list that drops down from a choice. */
+menulist { border-radius: var(--df-r-m) !important; }
+menulist > menupopup { --panel-border-radius: 14px !important; --panel-padding: 6px !important; --menuitem-border-radius: 9px !important; }
+menulist > menupopup > menuitem[selected="true"] { font-weight: 650 !important; }
+
+/* Hints that appear when the pointer rests on something. */
+tooltip:not(#remoteBrowserTooltip, [page]) {
+  appearance: none !important;
+  --panel-background-color: var(--df-raised) !important;
+  --panel-text-color: var(--df-text) !important;
+  --panel-border-color: var(--df-line) !important;
+  --panel-border-radius: 10px !important;
+  --panel-padding: 6px 10px !important;
+  background-color: var(--df-raised) !important;
+  color: var(--df-text) !important;
+  border-radius: 10px !important;
+  font-size: 12.5px !important;
+}
+
+/* ==================================================== pop-ups of the engine ==================================================== */
+
+panel[type="arrow"]:not(.df-panel) {
+  --panel-border-radius: 16px !important;
+  --panel-padding: 8px !important;
+  --panel-box-shadow: var(--df-shadow-pop) !important;
+}
+panel[type="arrow"].panel-no-padding:not(.df-panel) { --panel-padding: 0px !important; }
+panelview { --panel-subview-body-padding: 8px !important; }
+/* The head of a pop-up: a strip of the window's navy. */
+.panel-header { min-height: 46px !important; padding: 8px 10px !important; margin: 0 0 8px !important; border-radius: 12px !important; color-scheme: dark !important;
+  background: linear-gradient(180deg, var(--df-frame), var(--df-frame-deep)) !important; color: var(--df-frame-text) !important; }
+.panel-header > h1 { font-size: 15.5px !important; font-weight: 700 !important; color: inherit !important; }
+.panel-header > .subviewbutton-back { border-radius: 999px !important; padding: 8px !important; color: var(--df-frame-text) !important; fill: currentColor !important; }
+.panel-header > .subviewbutton-back:hover { background-color: var(--df-frame-chip-hover) !important; }
+.panel-header + toolbarseparator { display: none !important; }
+panelview .subviewbutton, .subviewbutton { border-radius: 12px !important; min-height: 38px !important; padding-block: 9px !important; padding-inline: 10px !important; font-size: 13.5px !important; }
+panelview .subviewbutton:not([disabled]):hover, .subviewbutton:not([disabled]):hover { background-color: var(--df-accent-soft) !important; }
+panelview .subviewbutton:not([disabled]):hover:active, .subviewbutton:not([disabled]):hover:active { background-color: var(--df-press) !important; }
+panelview .subviewbutton > .toolbarbutton-icon { margin-inline-end: 12px !important; fill: var(--df-accent-text) !important; }
+panelview toolbarseparator, panel toolbarseparator { border-color: var(--df-line) !important; margin: 6px 10px !important; }
+.panel-subview-footer-button, .panel-footer > button, .panel-footer button, .panel-footer > moz-button { border-radius: 12px !important; min-height: 38px !important; font-weight: 600 !important; }
+.panel-footer { gap: 8px !important; padding: 8px 12px 12px !important; margin: 0 !important; background: none !important; border-top: none !important; }
+.panel-footer.panel-footer-menulike > button { min-height: 40px !important; }
+panel description, panel .panel-description, panel .text-link { line-height: 1.45 !important; }
+
+/* ---- questions from a site: may it use your camera, location, notifications... and "save this password?" ---- */
+.popup-notification-panel { --panel-width: 380px; }
+popupnotification { padding: 6px 6px 0 !important; font-size: 14px !important; }
+.popup-notification-body-container { padding: 14px 16px 10px !important; gap: 14px !important; }
+.popup-notification-icon {
+  box-sizing: content-box !important;
+  width: 22px !important;
+  height: 22px !important;
+  padding: 9px !important;
+  margin: 0 !important;
+  border-radius: 12px !important;
+  background-color: var(--df-accent-soft) !important;
+  -moz-context-properties: fill, fill-opacity, stroke !important;
+  fill: var(--df-accent-text) !important;
+  stroke: var(--df-accent-text) !important;
+}
+.popup-notification-description, .popup-notification-header-container { font-size: 14px !important; line-height: 1.45 !important; }
+.popup-notification-description { font-weight: 500 !important; }
+.popup-notification-description > b { font-weight: 700 !important; color: var(--df-text) !important; }
+.popup-notification-origin { font-weight: 700 !important; }
+.popup-notification-hint-text, .popup-notification-warning { color: var(--df-muted) !important; }
+.popup-notification-closebutton { border-radius: 10px !important; padding: 7px !important; }
+.popup-notification-footer-container { padding-inline: 16px !important; }
+.popup-notification-checkbox { margin-block: 8px 0 !important; }
+popupnotification .panel-footer { padding: 10px 16px 16px !important; gap: 8px !important; }
+popupnotification .panel-footer > moz-button { flex: 1 1 0 !important; min-height: 40px !important; }
+popupnotificationcontent input, #password-notification-username, #password-notification-password { min-height: 36px !important; border-radius: 12px !important; padding-inline: 12px !important; }
+#password-notification .popup-notification-body-container { padding-bottom: 12px !important; }
+
+/* The question itself sits on a strip of the window's navy, like the head of every other pop-up. */
+@media not (forced-colors) {
+  .popup-notification-body-container {
+    margin: 0 0 6px !important;
+    border-radius: 12px !important;
+    background: radial-gradient(130% 160% at 0 0, var(--df-frame-glow), transparent 62%), linear-gradient(140deg, var(--df-frame), var(--df-frame-deep)) !important;
+    color: var(--df-frame-text) !important;
+    color-scheme: dark !important;
+  }
+  .popup-notification-body-container .popup-notification-icon { align-self: flex-start !important; border-radius: 50% !important; background-color: #fff !important; fill: #3b63f0 !important; stroke: #3b63f0 !important; }
+  .popup-notification-body-container :is(.popup-notification-description, .popup-notification-description > b, .popup-notification-origin, label, .checkbox-label) { color: var(--df-frame-text) !important; }
+  .popup-notification-body-container :is(.popup-notification-hint-text, .popup-notification-warning, .text-link) { color: var(--df-frame-muted) !important; }
+  .popup-notification-body-container .popup-notification-closebutton { color: var(--df-frame-text) !important; fill: currentColor !important; }
+  .popup-notification-body-container .popup-notification-closebutton:hover { background-color: var(--df-frame-chip-hover) !important; }
+  .popup-notification-body-container input { background-color: rgba(255, 255, 255, .09) !important; border: 1px solid rgba(255, 255, 255, .2) !important; color: #fff !important; }
+}
+
+/* ---- the site's details (click the words at the start of the address) ---- */
+#trustpanel-popup { --panel-width: 380px; }
+#trustpanel-header-section { padding: 8px !important; gap: 4px !important; }
+#trustpanel-header-row { align-items: center !important; gap: 10px !important; padding: 10px 12px !important; margin-bottom: 4px !important; border-radius: 12px !important; color-scheme: dark !important;
+  background: radial-gradient(130% 160% at 0 0, var(--df-frame-glow), transparent 62%), linear-gradient(140deg, var(--df-frame), var(--df-frame-deep)) !important; color: var(--df-frame-text) !important; }
+#trustpanel-popup-host-wrapper { gap: 10px !important; align-items: center !important; min-width: 0 !important; }
+#trustpanel-popup-icon { box-sizing: content-box !important; width: 18px !important; height: 18px !important; padding: 8px !important; border-radius: 50% !important; background-color: #fff !important; fill: #3b63f0 !important; }
+#trustpanel-popup-host { font-size: 16px !important; font-weight: 700 !important; color: #fff !important; }
+#trustpanel-popup-connection { flex: none !important; min-height: 32px !important; padding: 4px 12px !important; border-radius: 999px !important; background-color: rgba(95, 220, 170, .16) !important; color: var(--df-rail-good) !important; font-weight: 650 !important; }
+#trustpanel-popup-connection:hover { background-color: rgba(95, 220, 170, .26) !important; }
+#trustpanel-popup[connection^="not-secure"] #trustpanel-popup-connection, #trustpanel-popup[connection="cert-error-page"] #trustpanel-popup-connection { background-color: rgba(255, 156, 148, .16) !important; color: var(--df-rail-bad) !important; }
+@media (forced-colors) { #trustpanel-header-row { background: Canvas !important; color: CanvasText !important; border: 1px solid CanvasText; } #trustpanel-popup-host { color: CanvasText !important; } }
+#trustpanel-graphic-section { margin: 0 !important; border-radius: 16px !important; background: var(--df-sunken) !important; border: 1px solid var(--df-line) !important; overflow: clip !important; }
+#trustpanel-graphic-image, #trustpanel-graphic-image-legacy { display: none !important; }
+.trustpanel-card-main { padding: 14px 16px !important; gap: 12px !important; align-items: flex-start !important; }
+.trustpanel-card-main::before { content: ""; flex: none; width: 36px; height: 36px; border-radius: 12px; background: var(--df-good-soft) url("resource://dadsfam/icons/shield-check.svg") center / 20px no-repeat; -moz-context-properties: fill, fill-opacity, stroke; fill: var(--df-good); stroke: var(--df-good); }
+#trustpanel-popup[connection^="not-secure"] .trustpanel-card-main::before, #trustpanel-popup[connection="cert-error-page"] .trustpanel-card-main::before { background-color: var(--df-bad-soft); background-image: url("resource://dadsfam/icons/lock-alert.svg"); fill: var(--df-bad); stroke: var(--df-bad); }
+.trustpanel-header { font-weight: 700 !important; font-size: 14.5px !important; }
+/* The live Shield has its own place: these two are shown there, with real numbers. */
+#trustpanel-blocker-section, #trackercount-toggle-section, #trustpanel-toggle-section { display: none !important; }
+#dadsfam-trust-shield { margin-block: 4px 0 !important; }
+#dadsfam-trust-shield > .toolbarbutton-icon { width: 18px !important; height: 18px !important; }
+#identity-popup, #permission-popup, #protections-popup { --panel-width: 380px; }
+#identity-popup-mainView-panel-header, #permission-popup-mainView-panel-header { min-height: 44px !important; }
+.identity-popup-section, .permission-popup-section { padding-inline: 12px !important; }
+.permission-popup-permission-item { min-height: 36px !important; border-radius: 10px !important; padding-inline: 4px !important; }
+.permission-popup-permission-remove-button { border-radius: 8px !important; }
+
+/* ---- downloads ---- */
+#downloadsPanel { --panel-width: 400px; }
+#downloadsPanel-mainView { min-width: 380px !important; }
+#downloadsListBox { padding: 4px !important; }
+#downloadsListBox > richlistitem { border-radius: 14px !important; margin: 2px 0 !important; padding: 4px !important; min-height: 60px !important; }
+#downloadsListBox > richlistitem:hover { background-color: var(--df-hover) !important; }
+#downloadsListBox > richlistitem[selected] { background-color: var(--df-accent-soft) !important; }
+#downloadsListBox .downloadTypeIcon { box-sizing: content-box !important; width: 24px !important; height: 24px !important; padding: 8px !important; margin-inline: 4px 12px !important; border-radius: 12px !important; background-color: var(--df-sunken) !important; }
+#downloadsListBox .downloadTarget { font-weight: 650 !important; }
+#downloadsListBox .downloadDetails { color: var(--df-muted) !important; opacity: 1 !important; }
+#downloadsPanel .downloadButton { border-radius: 999px !important; min-width: 36px !important; min-height: 36px !important; }
+#downloadsPanel .downloadButton:hover { background-color: var(--df-hover) !important; }
+.downloadProgress, #downloadsSummaryProgress { appearance: none !important; height: 6px !important; border: none !important; border-radius: 99px !important; background-color: var(--df-line) !important; overflow: clip !important; margin-block: 5px !important; }
+.downloadProgress::-moz-progress-bar, #downloadsSummaryProgress::-moz-progress-bar { appearance: none !important; border-radius: 99px !important; background: linear-gradient(90deg, #4f7cff, #7c5cff) !important; }
+.downloadProgress[paused]::-moz-progress-bar { background: var(--df-muted) !important; }
+#downloadsFooterButtons > button, #downloadsHistory { border-radius: 12px !important; min-height: 40px !important; font-weight: 600 !important; }
+
+/* ---- extensions ---- */
+#unified-extensions-panel { --panel-width: 380px; }
+#unified-extensions-area, .unified-extensions-list { padding: 4px 8px !important; }
+.unified-extensions-item { border-radius: 14px !important; padding: 6px 8px !important; min-height: 48px !important; }
+.unified-extensions-item:hover { background-color: var(--df-hover) !important; }
+.unified-extensions-item-icon, .unified-extensions-item .webextension-browser-action > .toolbarbutton-badge-stack { border-radius: 10px !important; }
+.unified-extensions-item-name { font-weight: 650 !important; }
+.unified-extensions-item-message, .unified-extensions-item-message-deck { color: var(--df-muted) !important; }
+.unified-extensions-item-menu-button { border-radius: 10px !important; }
+#unified-extensions-manage-extensions { border-radius: 12px !important; min-height: 40px !important; }
+#unified-extensions-button { list-style-image: url("resource://dadsfam/icons/apps.svg") !important; }
+
+/* ---- "add a bookmark" (the star) ---- */
+#editBookmarkPanel { --panel-width: 380px; }
+#editBookmarkPanelContent, .editBookmarkPanel-content { padding: 8px 16px 4px !important; gap: 8px !important; }
+#editBookmarkPanel :is(input, menulist) { min-height: 36px !important; border-radius: 12px !important; }
+#editBookmarkPanelImage { border-radius: 12px !important; margin: 0 16px !important; }
+#editBMPanel_folderTree { border-radius: 12px !important; }
+
+/* ---- the other pop-ups ---- */
+#confirmation-hint { --panel-border-radius: 999px !important; --panel-padding: 8px 16px 8px 10px !important; }
+#confirmation-hint-checkmark-image { list-style-image: url("resource://dadsfam/icons/check.svg") !important; width: 18px !important; height: 18px !important; -moz-context-properties: fill, stroke !important; fill: var(--df-good) !important; stroke: var(--df-good) !important; }
+#confirmation-hint-message { font-weight: 650 !important; }
+#tab-preview-panel { --panel-border-radius: 16px !important; --panel-padding: 0px !important; }
+#tab-preview-panel .tab-preview-text-container { padding: 10px 14px 12px !important; gap: 2px !important; }
+#tab-preview-panel .tab-preview-title { font-weight: 700 !important; font-size: 13.5px !important; }
+#tab-preview-panel .tab-preview-uri { color: var(--df-muted) !important; }
+#tab-preview-panel .tab-preview-thumbnail-container { margin: 6px 6px 0 !important; border-radius: 11px !important; overflow: clip !important; }
+#allTabsMenu-allTabsView .all-tabs-item { border-radius: 10px !important; margin-inline: 4px !important; }
+#allTabsMenu-allTabsView .all-tabs-item[selected] { background: var(--df-tint) !important; box-shadow: inset 0 0 0 1px var(--df-tint-line) !important; }
+#allTabsMenu-allTabsView .all-tabs-button { min-height: 36px !important; border-radius: 10px !important; }
+#ctrlTab-panel { --panel-border-radius: 16px !important; }
+.ctrlTab-preview-inner { border-radius: 14px !important; }
+#PopupAutoComplete, #PopupSearchAutoComplete { --panel-border-radius: 14px !important; --panel-padding: 6px !important; }
+#PopupAutoComplete > richlistbox > richlistitem { border-radius: 10px !important; min-height: 36px !important; }
+#PopupAutoComplete > richlistbox > richlistitem[selected] { background-color: var(--df-accent-soft) !important; color: var(--df-text) !important; }
+.invalid-form-popup, #invalid-form-popup { --panel-border-radius: 12px !important; }
+#widget-overflow, #customization-uidensity-menu { --panel-border-radius: 16px !important; }
+
+/* ---- messages above the page ---- */
+notification-message, moz-message-bar {
+  --message-bar-border-radius: 14px !important;
+  --message-bar-container-min-height: 44px !important;
+  --message-bar-container-padding-block: 6px !important;
+  --message-bar-container-padding-inline: 14px 8px !important;
+  --message-bar-icon-container-padding: 6px !important;
+  --message-bar-icon-container-margin-block-start: 4px !important;
+  --message-bar-icon-container-border-radius: 10px !important;
+  --message-bar-border-color: var(--df-line) !important;
+}
+:root[dadsfam] :is(#tab-notification-deck, .browserContainer > .notificationbox-stack, #global-notificationbox) notification-message { margin: 8px 0 0 !important; box-shadow: var(--df-shadow-1) !important; }
+:root[dadsfam] .browserContainer > .notificationbox-stack notification-message { margin: 8px 8px 0 !important; }
+
+/* ---- a page asks something (alert, confirm, log in, print) ---- */
+.dialogBox:not(.spotlightBox) { border-radius: 16px !important; box-shadow: var(--df-shadow-3) !important; border: 1px solid var(--df-line) !important; overflow: clip !important; background-color: var(--df-raised) !important; }
+.dialogOverlay[topmost="true"] { background-color: var(--background-color-overlay) !important; }
+/* a question for the whole window: the box inside is the card, the <dialog> around it stays see-through as in the engine */
+#window-modal-dialog { padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+#window-modal-dialog > .dialogOverlay[topmost="true"] { background-color: transparent !important; }
+#window-modal-dialog::backdrop { background-color: var(--background-color-overlay) !important; }
+
+/* ---- full screen: what the page has taken over, and how to leave ---- */
+.pointerlockfswarning {
+  border: 1px solid var(--df-line) !important;
+  border-radius: 18px !important;
+  background: var(--df-raised) !important;
+  color: var(--df-text) !important;
+  box-shadow: var(--df-shadow-3) !important;
+  padding: 10px 10px 10px 16px !important;
+  gap: 12px !important;
+  font-size: 14px !important;
+  align-items: center !important;
+}
+.pointerlockfswarning::before { content: "" !important; flex: none !important; width: 34px !important; height: 34px !important; margin: 0 !important; border-radius: 11px !important; background: var(--df-accent-soft) url("resource://dadsfam/icons/expand.svg") center / 18px no-repeat !important; -moz-context-properties: fill, fill-opacity, stroke !important; fill: var(--df-accent-text) !important; stroke: var(--df-accent-text) !important; }
+.pointerlockfswarning-domain { font-weight: 700 !important; }
+#fullscreen-exit-button { border-radius: 12px !important; min-height: 36px !important; padding: 0 16px !important; background: var(--df-grad-strong) !important; color: #fff !important; border: none !important; font-weight: 650 !important; }
+#fullscreen-exit-button:hover { background: var(--df-grad-hover) !important; }
+
+/* ---- downloads on the toolbar: a ring around the arrow fills up while a file comes in ---- */
+#downloads-button > .toolbarbutton-badge-stack > #downloads-indicator-progress-outer { background: none !important; place-self: center !important; width: 28px !important; height: 28px !important; margin: -6px !important; }
+#downloads-indicator-progress-inner {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  background: conic-gradient(#4f7cff, #7c5cff var(--download-progress-pcent), var(--df-line-strong) var(--download-progress-pcent)) !important;
+  mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)) !important;
+}
+#downloads-button[progress] > .toolbarbutton-badge-stack > #downloads-indicator-anchor > #downloads-indicator-icon { visibility: visible !important; scale: .8; }
+#downloads-button > .toolbarbutton-badge-stack > :is(#downloads-indicator-start-box, #downloads-indicator-finish-box) { display: none !important; }
+#downloads-button[notification="finish"] > .toolbarbutton-badge-stack { animation: dadsfam-pop .5s var(--df-ease); }
+#downloads-button[attention="success"] > .toolbarbutton-badge-stack > #downloads-indicator-anchor > #downloads-indicator-icon { fill: var(--df-good) !important; }
+@keyframes dadsfam-pop { 40% { scale: 1.18; } }
+@media (prefers-reduced-motion: reduce) { #downloads-button[notification="finish"] > .toolbarbutton-badge-stack { animation: none; } }
+
+/* ==================================================== high contrast ==================================================== */
+
+@media (forced-colors) {
+  menupopup :is(menu, menuitem)[_moz-menuactive]:not([disabled]) { background-color: SelectedItem !important; color: SelectedItemText !important; }
+  .tabbrowser-tab[selected] > .tab-stack > .tab-background { outline: 2px solid SelectedItem !important; }
+  #dadsfam-shield-badge { border: 1px solid ButtonText !important; background: ButtonFace !important; color: ButtonText !important; }
+  #downloads-indicator-progress-inner { background: conic-gradient(SelectedItem var(--download-progress-pcent), GrayText var(--download-progress-pcent)) !important; }
+}
+
+/* ---- downloads: the pop-up gets the same navy head as the others ---- */
+#downloadsPanel-mainView::before {
+  content: "Downloads";
+  display: flex; align-items: center; min-height: 46px; box-sizing: border-box; margin: 8px 8px 4px; padding: 8px 14px; border-radius: 12px;
+  background: radial-gradient(130% 160% at 0 0, var(--df-frame-glow), transparent 62%), linear-gradient(140deg, var(--df-frame), var(--df-frame-deep));
+  color: var(--df-frame-text); font-size: 15.5px; font-weight: 700;
+}
+@media (forced-colors) { #downloadsPanel-mainView::before { background: Canvas; color: CanvasText; border: 1px solid CanvasText; } }

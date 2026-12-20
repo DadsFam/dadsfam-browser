@@ -179,6 +179,26 @@ def main():
         check("the logo opens our menu (mouse)", ok and not why, why or state)
         close_popups(b)
 
+        # ---- the rail hidden: the logo moves to the start of the top row and still opens the menu; back again after ----
+        for look in ("hidden", "icons", "labels"):
+            b.js("Services.prefs.setStringPref('dadsfam.rail', arguments[0])", look)
+            time.sleep(0.6)
+            where = b.js("""const m = document.getElementById("PanelUI-button"), r = m.getBoundingClientRect();
+                            return [m.parentNode.id, Math.round(r.width), Math.round(document.getElementById("dadsfam-rail").getBoundingClientRect().width)];""")
+            want = "nav-bar" if look == "hidden" else "dadsfam-rail"
+            check(f"rail '{look}': the logo is in {want} and visible", where[0] == want and where[1] > 20, str(where))
+            if look == "hidden":
+                check("rail hidden: the rail takes no room", where[2] == 0, str(where))
+                st = b.js("const { DadsFam } = ChromeUtils.importESModule('resource://dadsfam/ui/boot.sys.mjs'); return DadsFam.selfTest();")
+                check("rail hidden: the start check still finds everything", st.get("ok"), str(st))
+            close_popups(b)
+            why = b.js(CLICK, "PanelUI-menu-button")
+            ok, state = wait_for(b, PANEL_STATE, "open", ("dadsfam-menu",))
+            check(f"rail '{look}': the logo opens our menu", ok and not why, why or state)
+            close_popups(b)
+        b.js("Services.prefs.clearUserPref('dadsfam.rail')")
+        time.sleep(0.4)
+
         # ---- an engine button that somebody drags onto the rail, and away again ----
         for wid, panel in (("library-button", "customizationui-widget-panel"), ("alltabs-button", "customizationui-widget-panel")):
             placed = b.js("""const [id] = arguments; const was = CustomizableUI.getPlacementOfWidget(id);
