@@ -6,6 +6,8 @@
 RELEASES: a folder for each of two versions with Mozilla's untouched KEY, SHA512SUMS, SHA512SUMS.asc and
 "Firefox Setup VERSION.exe", so the real signatures are checked. STAGE: what packaging/build-windows.sh made in WORK/stage.
 WINEPREFIX should name a throwaway Windows folder. For the test with a full disk it has to be allowed to mount a small one.
+DFB_WITHDRAWN: a folder with Mozilla's untouched KEY, SHA512SUMS and SHA512SUMS.asc of a release signed with a signing key
+that Mozilla has withdrawn since (Firefox 153.0). libfaketime sets the computer's clock wrong for the updater alone.
 """
 import http.server
 import json
@@ -24,7 +26,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp(prefix="dfbw-")
 OLD, NEW = sorted((d for d in os.listdir(REL) if re.fullmatch(r"[\d.]+", d)), key=lambda v: [int(x) for x in v.split(".")])[-2:]
 good, wrong, seen = 0, [], []
-serve = {"version": OLD, "swap": {}, "cut": 0, "offline": False}
+WITHDRAWN = os.environ.get("DFB_WITHDRAWN", "")
+FAKETIME = next((p for p in ("/usr/lib64/libfaketime.so.1", "/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1", "/usr/lib/faketime/libfaketime.so.1")
+                 if os.path.exists(p)), "")
+
+
+def blank():
+    return {"version": OLD, "swap": {}, "cut": 0, "cuts": 1, "offline": False, "steps": 0, "plain": False, "broken": (), "busy": 0}
+
+
+serve = blank()
 Z = lambda p: "Z:" + p.replace("/", "\\")
 
 
@@ -35,21 +46,39 @@ class Web(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        seen.append((self.path, self.headers.get("Range")))
+        seen.append((self.path, self.headers.get("Range"), self.server is plain))
         if serve["offline"]:
             self.close_connection = True
             return
-        if self.path == "/versions.json":
+        if any(self.path.endswith(b) for b in serve["broken"]):      # a server that answers with an error
+            self.send_error(500)
+            return
+        # serve["steps"]: every answer is sent on that many times first (/via1/..., /via2/...), the way download.mozilla.org
+        # sends a download on to its CDN; serve["plain"]: the last step goes to another address without a secure connection
+        m = re.fullmatch(r"/via(\d+)(/.*)", self.path)
+        step, path = (int(m[1]), m[2]) if m else (0, self.path)
+        if step < serve["steps"]:
+            where = (PLAIN if serve["plain"] and step + 1 == serve["steps"] else SITE) + f"/via{step + 1}{path}"
+            self.send_response(302)
+            self.send_header("Location", where)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if path == "/versions.json":
             data = json.dumps({"LATEST_FIREFOX_VERSION": serve["version"]}).encode()
             self.send_response(200)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
             return
-        m = re.fullmatch(r"/rel/([\d.]+)/(?:win64/en-GB/)?([\w. -]+)", unquote(self.path))
+        m = re.fullmatch(r"/rel/([\d.]+)/(?:win64/en-GB/)?([\w. -]+)", unquote(path))
         p = m and (serve["swap"].get(m[2]) or os.path.join(REL, m[1], m[2]))
         if not p or not os.path.exists(p):
             self.send_error(404)
+            return
+        if p.endswith(".exe") and serve["busy"] and self.headers.get("Range"):
+            serve["busy"] -= 1
+            self.send_error(503)
             return
         size, start = os.path.getsize(p), 0
         if r := self.headers.get("Range"):
@@ -68,13 +97,19 @@ class Web(http.server.BaseHTTPRequestHandler):
         with open(p, "rb") as f:
             f.seek(start)
             left = size - start
-            if serve["cut"] and p.endswith(".exe"):
-                left, serve["cut"] = min(left, serve["cut"]), 0
+            if serve["cut"] and p.endswith(".exe"):              # the line breaks off after so many bytes, serve["cuts"] times
+                left = min(left, serve["cut"])
+                serve["cuts"] -= 1
+                if serve["cuts"] <= 0:
+                    serve["cut"] = 0
                 self.close_connection = True
-            while left:
-                b = f.read(min(left, 1 << 20))
-                self.wfile.write(b)
-                left -= len(b)
+            try:
+                while left:
+                    b = f.read(min(left, 1 << 20))
+                    self.wfile.write(b)
+                    left -= len(b)
+            except (BrokenPipeError, ConnectionResetError):
+                self.close_connection = True
 
 
 def ok(what, fine, more=""):
@@ -89,6 +124,9 @@ def ok(what, fine, more=""):
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Web)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 SITE = f"http://127.0.0.1:{server.server_address[1]}"
+plain = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Web)          # the same files, at an address that isn't secure
+threading.Thread(target=plain.serve_forever, daemon=True).start()
+PLAIN = f"http://localhost:{plain.server_address[1]}"
 checker = os.path.join(TMP, "checker.exe")
 subprocess.run(["x86_64-w64-mingw32-gcc", "-O1", "-static", "-o", checker, os.path.join(HERE, "checker.c")], check=True)
 app = data = ""
@@ -116,7 +154,7 @@ def fresh(name, mount=False):
         subprocess.run(["mount", "-t", "tmpfs", "-o", "size=300M", "tmpfs", base], check=True)
     shutil.copytree(STAGE, app)
     os.makedirs(data)
-    serve.update(version=OLD, swap={}, cut=0, offline=False)
+    serve.update(blank())
     answers()
     print(name, flush=True)
 
@@ -179,6 +217,13 @@ try:
     ok("an older version is never put over a newer one", run().returncode == 0 and version() == OLD and not fetched())
     serve["version"] = "162.0; calc.exe"
     ok("a strange version number is refused", run().returncode != 0 and version() == OLD and not fetched())
+    ok("and the status says Mozilla's answer couldn't be read", status("message") == "Mozilla's answer couldn't be read. It is tried again by itself.",
+       status("message"))
+    serve.update(version=OLD, broken=("/versions.json",))
+    r = run()
+    ok("Mozilla answering with an error is said as it is, not as no internet", r.returncode != 0 and version() == OLD
+       and status("message") == "Mozilla's server answered with an error. It is tried again by itself.", (status("message"), r.log[-300:]))
+    serve["broken"] = ()
 
     print("an update")
     serve["version"] = NEW
@@ -196,6 +241,21 @@ try:
     r = run()
     ok("a changed checksum list", r.returncode != 0 and "signature check FAILED" in r.log and not fetched() and current() == was, r.log)
     ok("the status explains it", status("state") == "problem" and "signed" in status("message"), status("message"))
+    if WITHDRAWN:
+        serve.update(version="163.0", swap={n: os.path.join(WITHDRAWN, n) for n in ("KEY", "SHA512SUMS", "SHA512SUMS.asc")})
+        r = run()
+        ok("a list signed with a signing key Mozilla has withdrawn is refused, also with the key file of its day, which doesn't say so yet",
+           r.returncode != 0 and "signature check FAILED" in r.log and "withdrawn by Mozilla" in r.log and not fetched() and current() == was, r.log[-500:])
+    else:
+        ok("a release signed with a withdrawn key was given to try (DFB_WITHDRAWN)", False)
+    serve.update(version=NEW, swap={})
+    if FAKETIME:
+        for when, what in (("2030-06-01 12:00:00", "years after Mozilla's signing key runs out"), ("2001-09-09 12:00:00", "before Mozilla's key was made")):
+            r = run(LD_PRELOAD=FAKETIME, FAKETIME="@" + when)
+            ok(f"the computer's clock set {what}: the status says to check the date and time", r.returncode != 0 and current() == was
+               and "date and time" in status("message") and "at this date" in r.log and not fetched(), (status("message"), r.log[-400:]))
+    else:
+        ok("libfaketime is there, to set the clock wrong", False)
     d = bytearray(open(f"{REL}/{NEW}/Firefox Setup {NEW}.exe", "rb").read())
     d[len(d) // 2] ^= 1
     open(TMP + "/broken.exe", "wb").write(d)
@@ -224,6 +284,35 @@ try:
     os.remove(f"{data}/download/engine-{NEW}.exe")
     r = run("--setup --quiet")
     ok("also when the download wasn't kept", r.returncode == 0 and version() == NEW and note("level") == "full", r.log[-400:])
+
+    fresh("a line that keeps breaking off")
+    serve.update(cut=20_000_000, cuts=5)
+    r = run("--setup --quiet")
+    got = [s[1] for s in fetched()]
+    ok("a download that breaks off five times still comes, each try going on where the last one stopped", r.returncode == 0 and version() == OLD
+       and got == [None] + [f"bytes={n * 20_000_000}-" for n in range(1, 5)], (got, r.log[-300:]))
+    serve.update(version=NEW, cut=30_000_000, cuts=1, busy=1)
+    r = run()
+    got = [s[1] for s in fetched()]
+    ok("a server that is busy for a moment doesn't cost what came", r.returncode == 0 and version() == NEW
+       and got == [None, "bytes=30000000-", "bytes=30000000-"], (got, r.log[-300:]))
+
+    fresh("the server sends things on to another address")
+    serve["steps"] = 1
+    r = run("--setup --quiet")
+    ok("one step on, as download.mozilla.org does to its CDN, is followed", r.returncode == 0 and version() == OLD and [x for x in seen if "/via1/rel/" in x[0]], r.log[-400:])
+    serve.update(version=NEW, steps=5)
+    r = run()
+    ok("five steps on are still followed", r.returncode == 0 and version() == NEW and [x for x in seen if "/via5/rel/" in x[0]], r.log[-400:])
+    was = current()
+    serve.update(steps=6)
+    r = run()
+    ok("a sixth step on is refused, said, and nothing changes", r.returncode != 0 and current() == was and not [x for x in seen if "/via6/" in x[0]]
+       and "more than 5 times" in r.log, r.log[-400:])
+    serve.update(steps=1, plain=True)
+    r = run()
+    ok("a step on to an address that isn't secure is refused, said, and nothing changes", r.returncode != 0 and current() == was and "isn't a secure address" in r.log,
+       r.log[-400:])
 
     fresh("our layer doesn't work with an engine")
     run("--setup --quiet")
@@ -307,6 +396,7 @@ try:
         print("a full disk: not tried, no right to mount a small one here")
 finally:
     server.shutdown()
+    plain.shutdown()
     shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{good} fine, {len(wrong)} wrong" + "".join(f"\n  - {w}" for w in wrong))
 sys.exit(bool(wrong))

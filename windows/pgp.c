@@ -228,9 +228,12 @@ static int made_by(const Key *k, const Sig *s, const Span *what, int parts) {
   return digest(hash, all, parts + 2, sum, n) && !memcmp(sum, s->left, 2) && rsa_good(k, hash, sum, n, s->s);
 }
 
-static int alive(const Key *k, uint64_t now) {
-  return !k->revoked && k->made <= now + 86400 && (!k->life || (uint64_t)k->made + k->life > now);
+/* made, and not yet past its date (a key made "tomorrow" still counts: clocks are a little off now and then) */
+static int in_date(const Key *k, uint64_t now) {
+  return k->made <= now + 86400 && (!k->life || (uint64_t)k->made + k->life > now);
 }
+
+static int same_key(const Key *a, const Key *b) { return a->body.n == b->body.n && !memcmp(a->body.p, b->body.p, a->body.n); }
 
 #define MOST 64
 int pgp_check(const char *key, size_t key_n, const char *sig, size_t sig_n, const void *data, size_t data_n,
@@ -250,11 +253,23 @@ int pgp_check(const char *key, size_t key_n, const char *sig, size_t sig_n, cons
         read_key(body, &k);
         now_at = NULL;
         name.p = NULL;
-        if (!count && k.rsa && fingerprint_is(&k, pin)) { keys[count++] = k; now_at = keys; }
+        /* The pinned key may be there more than once (our own copy, and the one that came with the download): what every
+         * copy says counts, about the one key. So a copy can add Mozilla's newer signing keys, but none can take back a
+         * signing key that Mozilla has withdrawn in another. */
+        if (k.rsa && fingerprint_is(&k, pin)) {
+          if (!count) keys[count++] = k;
+          now_at = keys;
+        }
       } else if (now_at && tag == 14) {
-        if (count == MOST) break;
-        read_key(body, &keys[count]);
-        now_at = &keys[count++];
+        Key k;
+        int i = 1;
+        read_key(body, &k);
+        while (i < count && !same_key(&keys[i], &k)) i++;
+        if (i == count) {
+          if (count == MOST) break;
+          keys[count++] = k;
+        }
+        now_at = &keys[i];
       } else if (now_at && (tag == 13 || tag == 17)) {
         name = body;
         if (tag == 17) name.p = NULL;
@@ -289,8 +304,8 @@ int pgp_check(const char *key, size_t key_n, const char *sig, size_t sig_n, cons
     }
   }
   if (count) {
-    no = "Mozilla's key isn't valid any more";
-    if (alive(&keys[0], now)) {
+    no = keys[0].revoked ? "Mozilla has withdrawn its key" : "Mozilla's key isn't valid at this date";
+    if (!keys[0].revoked && in_date(&keys[0], now)) {
       no = "the list isn't signed with Mozilla's key";
       from = 0;
       file = dearmour(sig, sig_n, &from, "-----BEGIN PGP SIGNATURE-----", &n);
@@ -303,7 +318,8 @@ int pgp_check(const char *key, size_t key_n, const char *sig, size_t sig_n, cons
             const Key *k = &keys[i];
             if (!k->rsa || !(i ? k->vouched && k->flags >= 0 && (k->flags & 2) : k->flags < 0 || (k->flags & 2))) continue;
             if (!made_by(k, &s, &what, 1)) continue;
-            if (!alive(k, now)) no = "the key that signed the list isn't valid any more";
+            if (k->revoked) no = "the key that signed the list has been withdrawn by Mozilla";
+            else if (!in_date(k, now)) no = "the key that signed the list isn't valid at this date";
             else if (s.made > now + 86400 || s.made < k->made || (s.life && (uint64_t)s.made + s.life <= now)) no = "the signature isn't valid at this date";
             else ok = 1;
           }

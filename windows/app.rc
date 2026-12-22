@@ -2,6 +2,8 @@
 1 ICON "app.ico"
 2 ICON "document.ico"
 1 24 "app.manifest"
+// Mozilla's release key as it was when this version was made (packaging/mozilla-key.asc): update.c reads it
+3 RCDATA "mozilla-key.asc"
 1 VERSIONINFO
 FILEVERSION DFB_NUMBERS,0
 PRODUCTVERSION DFB_NUMBERS,0

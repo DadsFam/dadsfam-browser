@@ -134,7 +134,8 @@ export const DadsFam = {
     Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
   },
 
-  /** Used by the updater's start check: is our window really there, and did anything complain? */
+  /** Used by the updater's start check: is our window really there? What complained comes along, but only something
+   * missing makes it fail: one complaint must not cost the engine its layer, and with it the updater (at "plain"). */
   selfTest() {
     const win = topWindow();
     const root = win?.document?.documentElement;
@@ -146,6 +147,6 @@ export const DadsFam = {
       const box = win?.document?.getElementById(id)?.getBoundingClientRect();
       if (!box || !box.width || !box.height) missing.push(id);
     }
-    return { ok: !missing.length && !problems.length, missing, problems: [...problems] };
+    return { ok: !missing.length, missing, problems: [...problems] };
   },
 };

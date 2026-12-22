@@ -37,7 +37,7 @@ P
 cat NOTICE.txt <(echo; echo) LICENSE | sed 's/$/\r/' > "$stage/LICENSE.txt"
 
 mkdir -p "$work/obj"
-cp "$work/brand/windows/app.ico" "$work/brand/windows/document.ico" "$work/obj/"
+cp "$work/brand/windows/app.ico" "$work/brand/windows/document.ico" packaging/mozilla-key.asc "$work/obj/"
 sed "s/@VERSION@/$version/" windows/app.manifest > "$work/obj/app.manifest"
 "$RC" -O coff -I "$work/obj" "-DDFB_NUMBERS=${version//./,}" "-DDFB_TEXT=\\\"$version\\\"" windows/app.rc "$work/obj/app.o"
 flags=(-std=gnu11 -O2 -Wall -Wextra -municode -mwindows -static -s "-DDFB_VERSION=\"$version\""

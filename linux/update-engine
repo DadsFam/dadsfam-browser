@@ -38,6 +38,8 @@ BASE="${DFB_RELEASES:-https://archive.mozilla.org/pub/firefox/releases}"
 VERSIONS_URL="${DFB_VERSIONS:-https://product-details.mozilla.org/1.0/firefox_versions.json}"
 # Mozilla Software Releases <release@mozilla.com> primary key fingerprint.
 PIN="14F26682D0916CDD81E37B6D61B7B526D98F0353"
+# Mozilla's key as it was when this version was made: it also says which of its signing keys Mozilla has withdrawn.
+MOZKEY="${DFB_MOZKEY:-/usr/share/dadsfam-browser/mozilla-key.asc}"
 
 percent=0 trouble="" plain="" work=""
 log() { echo "dadsfam-browser: $*"; }
@@ -219,16 +221,29 @@ heal() {
 
 # ==================================================== getting an engine ====================================================
 
-fetch() { curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 5 --connect-timeout 20 --max-time 300 -o "$2" "$1"; }
+# Mozilla's servers answer straight away, but a server may send a download on (download.mozilla.org does, to its CDN):
+# that is followed, at most 5 steps, and only ever to HTTPS addresses. What comes is checked against Mozilla's signature.
+CURL=(curl -fsSL --proto '=https' --proto-redir '=https' --max-redirs 5 --tlsv1.2)
+# A small file: seconds, or minutes on a slow line (SHA512SUMS is almost 1 MB). Given up when it stalls for a minute.
+fetch() { "${CURL[@]}" --retry 3 --retry-delay 5 --connect-timeout 20 --speed-limit 500 --speed-time 60 --max-time 3600 -o "$2" "$1"; }
+# What a look at Mozilla that got nowhere says, from curl's exit code: Mozilla answered with an error, the secure
+# connection couldn't be checked, or Mozilla wasn't reached at all.
+why_not() {
+  case "$1" in
+    1|22|47) echo "Mozilla's server answered with an error. It is tried again by itself." ;;
+    60) echo "The secure connection to Mozilla couldn't be checked. Check that this computer's date and time are right. It is tried again by itself." ;;
+    *) echo "Mozilla can't be reached. Is the internet on? It is tried again by itself." ;;
+  esac
+}
 
 # A big file. Goes on where an earlier try stopped, also one from yesterday.
 fetch_big() {
-  local url="$1" to="$2" total="$3" part="$2.part" try size job
+  local url="$1" to="$2" total="$3" part="$2.part" try size job got
   for try in 1 2 3 4 5 6; do
     size="$(stat -c %s "$part" 2>/dev/null || echo 0)"
     if [ "$total" -gt 0 ] && [ "$size" = "$total" ]; then mv -f "$part" "$to"; return 0; fi
     if [ "$total" -gt 0 ] && [ "$size" -gt "$total" ]; then rm -f "${part:?}"; fi
-    curl -fsSL --proto '=https' --tlsv1.2 --connect-timeout 20 --speed-limit 500 --speed-time 60 -C - -o "$part" "$url" &
+    "${CURL[@]}" --connect-timeout 20 --speed-limit 500 --speed-time 60 -C - -o "$part" "$url" &
     job=$!
     while kill -0 "$job" 2>/dev/null; do
       size="$(stat -c %s "$part" 2>/dev/null || echo 0)"
@@ -236,8 +251,11 @@ fetch_big() {
       status working downloading
       sleep 1
     done
-    if wait "$job"; then mv -f "$part" "$to"; return 0; fi
-    if [ "$try" = 4 ]; then rm -f "${part:?}"; fi      # the server may not want to go on with this part: start again
+    got=0; wait "$job" || got=$?
+    if [ "$got" = 0 ]; then mv -f "$part" "$to"; return 0; fi
+    # The server sent the whole file instead of the rest (33), or couldn't go on from there (36): start again. After any
+    # other trouble (the line broke off, the server was busy) what came is kept, and the next try goes on from there.
+    if [ "$got" = 33 ] || [ "$got" = 36 ]; then rm -f "${part:?}"; fi
     sleep $((try * 3))
   done
   return 1
@@ -245,13 +263,24 @@ fetch_big() {
 
 # 1. Mozilla's signature over the checksum list, made with the pinned release key.
 check_signature() {   # the folder with KEY, SHA512SUMS and SHA512SUMS.asc
-  local answer primary
+  local answer
   export GNUPGHOME="$work/gnupg"
   rm -rf "${work:?}/gnupg"; mkdir -m 0700 "$GNUPGHOME"
+  # our copy first: a key file that came with the download can add Mozilla's newer keys, but can't bring back one that
+  # Mozilla has withdrawn
+  gpg --batch --quiet --import "$MOZKEY" 2>/dev/null || return 1
   gpg --batch --quiet --import "$1/KEY" 2>/dev/null || return 1
   answer="$(gpg --batch --status-fd 1 --verify "$1/SHA512SUMS.asc" "$1/SHA512SUMS" 2>/dev/null || true)"
-  primary="$(printf '%s\n' "$answer" | awk '$2=="VALIDSIG"{print $NF}' | head -1)"
-  [ "$primary" = "$PIN" ] && printf '%s\n' "$answer" | grep -q '^\[GNUPG:\] GOODSIG '
+  # One and the same signature has to be good and Mozilla's. gpg tells of each signature in the file in turn, from NEWSIG
+  # on: GOODSIG only for a key that is neither withdrawn nor past its date (otherwise REVKEYSIG, EXPKEYSIG...), then
+  # VALIDSIG with the main key last. A good signature of somebody else's next to a withdrawn key's counts for nothing;
+  # gpg's exit code can't tell these apart, and neither can --assert-signer.
+  printf '%s\n' "$answer" | awk -v pin="$PIN" '
+    $1 != "[GNUPG:]" { next }
+    $2 == "NEWSIG" || $2 == "BADSIG" || $2 == "ERRSIG" || $2 == "EXPSIG" || $2 == "EXPKEYSIG" || $2 == "REVKEYSIG" { good = 0 }
+    $2 == "GOODSIG" { good = 1 }
+    $2 == "VALIDSIG" { if (good && $NF == pin) ok = 1; good = 0 }
+    END { exit !ok }'
 }
 # 2. The archive is the one in that list.
 check_sum() {
@@ -299,9 +328,11 @@ if [ "${1:-}" = "--relayer" ]; then
 fi
 
 status working looking
-plain="Mozilla can't be reached. Is the internet on? It is tried again by itself."
-fetch "$VERSIONS_URL" "$work/versions.json" || die "can't reach Mozilla (no internet?)"
+got=0
+fetch "$VERSIONS_URL" "$work/versions.json" || got=$?
+if [ "$got" != 0 ]; then plain="$(why_not "$got")"; die "no answer from Mozilla's version list (curl $got)"; fi
 V="$(grep -o '"LATEST_FIREFOX_VERSION"[[:space:]]*:[[:space:]]*"[^"]*"' "$work/versions.json" | sed 's/.*"\([^"]*\)"$/\1/' || true)"
+plain="Mozilla's answer couldn't be read. It is tried again by itself."
 [[ "$V" =~ ^[0-9]{2,4}\.[0-9]{1,3}(\.[0-9]{1,3})?$ ]] || die "unexpected version answer from Mozilla: '$V'"
 plain=""
 
@@ -334,7 +365,9 @@ plain="$later"
 
 if [ ! -f "$STORE/$TB" ] || ! check_sum "$V"; then
   rm -f "${STORE:?}/${TB:?}"
-  total="$(curl -fsSLI --proto '=https' --tlsv1.2 --retry 3 --connect-timeout 20 --max-time 60 "$BASE/$V/$ARCH/$LOCALE/$TB" | tr -d '\r' | awk 'tolower($1)=="content-length:"{n=$2} END{print n+0}')" || total=0
+  # the size of the file itself: the last answer's, not that of a step on to another address
+  total="$("${CURL[@]}" -I --retry 3 --connect-timeout 20 --max-time 60 "$BASE/$V/$ARCH/$LOCALE/$TB" | tr -d '\r' |
+           awk 'toupper($1) ~ /^HTTP\// {n=0} tolower($1)=="content-length:" {n=$2} END {print n+0}')" || total=0
   # room for the archive, the unpacked engine (about four times as big) and some air
   need=$(( (total > 0 ? total / 1048576 : 90) * 5 + 200 ))
   if [ "$(room)" -lt "$need" ]; then

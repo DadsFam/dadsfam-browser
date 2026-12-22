@@ -17,24 +17,38 @@
 import { note, pref, safe } from "resource://dadsfam/ui/util.sys.mjs";
 
 const REPO = "DadsFam/dadsfam-browser";
-const HOSTS = new Set(["api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com",
-  "github-releases.githubusercontent.com"]);
+/** Where every look and download starts: GitHub's API and github.com. */
+const HOSTS = new Set(["api.github.com", "github.com"]);
+/** Where GitHub may send them on to, besides: its file store, a name under githubusercontent.com (release-assets now,
+ * objects before that). Any such name is taken, so that GitHub moving its file store once more can't stop updates for
+ * good; what comes is only installed with DadsFam's signature and the right SHA-256 anyway. */
+const STORE = ".githubusercontent.com";
+/** GitHub sends every download on once, from github.com to its file store (release-assets.githubusercontent.com).
+ * More steps than this and something is wrong. */
+const HOPS = 5;
 /** The public half of the DadsFam release key (Ed25519, 32 bytes in base64). tools/build_layer.py writes it in from
  * packaging/release-key.pem. The private half never leaves DadsFam's own computer. */
 const KEYS = ["@RELEASE_KEY@"];
 const LIMIT = { api: 2 << 20, sums: 64 << 10, sig: 4 << 10, pkg: 120 << 20 };
 const DAY = 24 * 3600, HOUR = 3600 * 1000, FIRST = 45 * 1000;
 const CHECK = "dadsfam.update.check", LAST = "dadsfam.update.last", KNOWN = "dadsfam.update.available";
+/* When GitHub asks this internet address to wait (60 questions an hour, shared by everybody behind the same address),
+ * the daily look waits until WAIT (seconds since 1970): as long as GitHub says, and longer each time in a row, BUSY. */
+const WAIT = "dadsfam.update.wait", BUSY = "dadsfam.update.busy";
 const WINDOWS = Services.appinfo.OS == "WINNT";
 const HELPER = "/usr/libexec/dadsfam-browser/install-update";
 export const VERSION = "@VERSION@";
 
-/* The tests run their own small GitHub on this computer: DADSFAM_UPDATE_TEST=http://127.0.0.1:PORT. Only that exact
- * form is taken, and the signature still has to be made with the key above (test builds carry a throwaway key). */
-const TEST = (() => {
-  const t = Services.env.get("DADSFAM_UPDATE_TEST");
-  return /^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(t) ? t : "";
-})();
+/* The tests run their own small GitHub on this computer: DADSFAM_UPDATE_TEST=http://127.0.0.1:PORT. Like GitHub, it sends
+ * downloads on to a file store of its own, DADSFAM_UPDATE_TEST_FILES=http://127.0.0.1:PORT. Only that exact form is
+ * taken (or https://, for a test of a certificate that can't be trusted), and the signature still has to be made with
+ * the key above (test builds carry a throwaway key). */
+const testAddress = name => {
+  const t = Services.env.get(name);
+  return /^https?:\/\/127\.0\.0\.1:\d{2,5}$/.test(t) ? t : "";
+};
+const TEST = testAddress("DADSFAM_UPDATE_TEST");
+const TEST_FILES = TEST ? testAddress("DADSFAM_UPDATE_TEST_FILES") : "";
 /* With it, a test may also say how this copy was installed, and name a program that stands in for pkexec or the installer
  * and gets the same arguments. Without DADSFAM_UPDATE_TEST both are ignored. */
 const TEST_KIND = TEST && ["rpm", "pacman", "exe"].includes(Services.env.get("DADSFAM_UPDATE_TEST_KIND")) ? Services.env.get("DADSFAM_UPDATE_TEST_KIND") : "";
@@ -107,41 +121,105 @@ export function assetName(kind, version) {
 
 /* ---- the network: GitHub only, HTTPS only, no cookies, nothing kept, sizes limited ---- */
 
-function allowed(uri) {
-  if (TEST && uri.prePath == TEST) return true;
-  return uri.scheme == "https" && HOSTS.has(uri.host) && uri.port == -1 && !uri.userPass;
+/** Why an address may not be used, or "" when it may: GitHub's own, over HTTPS, without a port or a name and password.
+ * step: GitHub sent the request on to it, and then GitHub's file store counts as well. */
+export function refusal(uri, step = false) {
+  if (TEST && (uri.prePath == TEST || (TEST_FILES && uri.prePath == TEST_FILES))) return "";
+  let host = "";
+  try { host = uri.asciiHost; } catch (e) {}
+  if (uri.scheme != "https") return `an address without a secure connection (${uri.scheme}://${host})`;
+  if (!(HOSTS.has(host) || (step && host.endsWith(STORE))) || uri.port != -1 || uri.userPass) return `an address that isn't GitHub's (${host})`;
+  return "";
 }
 
-function download(url, limit, { accept = "", progress = null } = {}) {
+/** What went wrong, without a full stop at the end (one is put after it). */
+const sentence = e => String(e?.message || e).trim().replace(/\.+$/, "");
+const header = (channel, name) => { try { return channel.getResponseHeader(name); } catch (e) { return ""; } };
+const offline = text => Object.assign(new Error(text), { offline: true });
+
+/** What a failed connection means. A certificate that can't be checked is most often a computer clock that is wrong. */
+function unreachable(status, otherwise = "no answer from GitHub") {
+  if (status == Cr.NS_ERROR_REDIRECT_LOOP) return new Error(`GitHub sent it on more than ${HOPS} times`);
+  // the engine's security module (21): NSS's own TLS and certificate errors, and those of its certificate checker,
+  // mozilla::pkix (an expired certificate, one that isn't valid yet, one nobody trusted signed)
+  if (((status >>> 16) & 0x1fff) - 0x45 == 21) return Object.assign(new Error("the secure connection to GitHub couldn't be checked"), { clock: true });
+  return offline(otherwise);
+}
+
+/** What an answer from GitHub means: null when it is the file, or what is wrong with it. missing: what a 404 means. */
+function judge(answer, limit, missing) {
+  const status = answer.responseStatus;
+  // GitHub's own way of saying that this internet address has asked too often: 403 or 429, with how long to wait
+  if (status == 429 || (status == 403 && (header(answer, "x-ratelimit-remaining") == "0" || header(answer, "retry-after")))) {
+    const now = Date.now() / 1000, after = Number(header(answer, "retry-after")), reset = Number(header(answer, "x-ratelimit-reset"));
+    // until when, as GitHub says it (a day at most, whatever it says)
+    const until = Math.min(now + 24 * 3600, after > 0 ? now + after : reset > now ? reset : 0);
+    const minutes = until ? Math.ceil((until - now) / 60) : 0;
+    const wait = !minutes ? "a while" : minutes <= 90 ? `about ${minutes} minute${minutes == 1 ? "" : "s"}` : `about ${Math.round(minutes / 60)} hours`;
+    return Object.assign(new Error(`GitHub is busy: it has had too many questions from this internet address, and asks to wait ${wait}`),
+      { busy: true, status, until: Math.ceil(until) });
+  }
+  if (status == 404) return Object.assign(new Error(missing), { status });
+  if (status != 200) return Object.assign(new Error(`GitHub answered ${status}`), { status });
+  if (answer.contentLength > limit) return new Error("the file is bigger than it may be");
+  return null;
+}
+
+/** The sentence after what went wrong: what people can do about it, or what happens next. */
+function advice(e) {
+  if (e?.busy) return " It looks again by itself.";
+  if (e?.clock) return " Check that this computer's date and time are right.";
+  if (e?.offline) return " Is the internet on?";
+  return "";
+}
+
+/** What a 404 means when it isn't the API's answer: one of the files of a release GitHub has just named. */
+const GONE = "one of the update's files wasn't found on GitHub";
+
+function download(url, limit, { accept = "", progress = null, missing = GONE } = {}) {
   const { NetUtil } = ChromeUtils.importESModule("resource://gre/modules/NetUtil.sys.mjs");
   return new Promise((resolve, reject) => {
-    let failed = null;
+    let failed = null, hops = 0;
     const uri = Services.io.newURI(url);
-    if (!allowed(uri)) { reject(new Error(`not a GitHub address: ${uri.host}`)); return; }
+    const why = refusal(uri);
+    if (why) { reject(new Error(`it was asked to fetch from ${why}`)); return; }
     const channel = NetUtil.newChannel({ uri, loadUsingSystemPrincipal: true });
+    // no cookies or passwords are sent or kept (on every step: the flags go with the download when GitHub sends it on)
     channel.loadFlags |= Ci.nsIRequest.LOAD_BYPASS_CACHE | Ci.nsIRequest.INHIBIT_CACHING | Ci.nsIRequest.LOAD_ANONYMOUS;
     const http = channel.QueryInterface(Ci.nsIHttpChannel);
+    http.redirectionLimit = HOPS + 1;                  // the engine's own stop, behind ours
     if (accept) http.setRequestHeader("Accept", accept, false);
     channel.notificationCallbacks = {
       QueryInterface: ChromeUtils.generateQI(["nsIInterfaceRequestor", "nsIChannelEventSink"]),
       getInterface(iid) { return this.QueryInterface(iid); },
+      // asked before every step on to another address, the first and every one after it
       asyncOnChannelRedirect(from, to, flags, callback) {
-        if (allowed(to.URI)) { callback.onRedirectVerifyCallback(Cr.NS_OK); return; }
-        failed = new Error(`sent on to an address that isn't GitHub's: ${to.URI.host}`);
+        const next = refusal(to.URI, true);
+        if (!(flags & Ci.nsIChannelEventSink.REDIRECT_INTERNAL) && ++hops > HOPS) failed ||= new Error(`GitHub sent it on more than ${HOPS} times`);
+        else if (next) failed ||= new Error(`it was sent on to ${next}`);
+        else { callback.onRedirectVerifyCallback(Cr.NS_OK); return; }
         callback.onRedirectVerifyCallback(Cr.NS_ERROR_ABORT);
       },
     };
     const parts = [];
     let got = 0, size = -1;
     channel.asyncOpen({
+      /* When GitHub sends the download on to its file store, the file comes on a channel of its own: request, not the
+       * first channel, which only ever holds GitHub's "302 Found". (2.1.0 to 3.0.0 read the first one, and stopped there.) */
       onStartRequest(request) {
-        try {
-          const status = http.responseStatus;
-          size = http.contentLength;
-          if (status != 200) failed ||= Object.assign(new Error(`GitHub answered ${status}`), { status });
-          else if (size > limit) failed ||= new Error("the file is bigger than it may be");
-        } catch (e) {
-          failed ||= new Error("no answer from GitHub");
+        if (!failed) {
+          try {
+            const answer = request.QueryInterface(Ci.nsIHttpChannel);
+            const where = refusal(answer.URI, true);
+            if (!Components.isSuccessCode(request.status)) failed = unreachable(request.status);
+            else if (where) failed = new Error(`the answer came from ${where}`);
+            else {
+              failed = judge(answer, limit, missing);
+              size = answer.contentLength;
+            }
+          } catch (e) {
+            failed = offline("no answer from GitHub");
+          }
         }
         if (failed) request.cancel(Cr.NS_BINDING_ABORTED);
       },
@@ -159,7 +237,7 @@ function download(url, limit, { accept = "", progress = null } = {}) {
       },
       onStopRequest(request, status) {
         if (failed) { reject(failed); return; }
-        if (!Components.isSuccessCode(status)) { reject(new Error("the download stopped")); return; }
+        if (!Components.isSuccessCode(status)) { reject(unreachable(status, "the download stopped")); return; }
         const all = new Uint8Array(got);
         let at = 0;
         for (const p of parts) { all.set(p, at); at += p.length; }
@@ -234,12 +312,16 @@ export function setupSays(bytes, version) {
 async function check({ quiet = false } = {}) {
   if (state.busy) return state;
   state.busy = true;
+  const before = { phase: state.phase, message: state.message, manual: state.manual };
   tell("checking", "Looking for a newer version…");
   try {
     const kind = await installedBy();
-    const text = new TextDecoder().decode(await download(API, LIMIT.api, { accept: "application/vnd.github+json" }));
+    const text = new TextDecoder().decode(await download(API, LIMIT.api, { accept: "application/vnd.github+json",
+      missing: "DadsFam's release page wasn't found on GitHub" }));
     const r = JSON.parse(text);
     Services.prefs.setIntPref(LAST, Math.floor(Date.now() / 1000));
+    Services.prefs.clearUserPref(WAIT);
+    Services.prefs.clearUserPref(BUSY);
     const m = /^v(\d{1,4}\.\d{1,4}\.\d{1,4})$/.exec(r?.tag_name || "");
     if (!m || r.draft || r.prerelease) throw new Error("GitHub's answer doesn't look like a DadsFam release");
     const version = m[1];
@@ -265,15 +347,26 @@ async function check({ quiet = false } = {}) {
     else tell("found", `Version ${version} is ready to install.`, { manual: false });
     return state;
   } catch (e) {
+    const now = Math.floor(Date.now() / 1000);
     if (e?.status == 404) {
-      // no release on the page yet: nothing newer than this one
-      Services.prefs.setIntPref(LAST, Math.floor(Date.now() / 1000));
+      // GitHub doesn't know DadsFam's release page (not one release there, or the page moved): it is asked again tomorrow
+      Services.prefs.setIntPref(LAST, now);
       state.release = null;
-      tell(quiet ? "idle" : "newest", quiet ? "" : "You have the newest version.");
-      return state;
+    } else if (e?.busy) {
+      // Told to wait: the daily look waits as long as GitHub says, and longer each time it is told so in a row (1, 2, 4, 8
+      // and 16 hours, then a day), so that a household behind one shared internet address doesn't use up GitHub's 60
+      // questions an hour.
+      const times = Math.min(pref.int(BUSY) + 1, 9);
+      Services.prefs.setIntPref(BUSY, times);
+      Services.prefs.setIntPref(WAIT, Math.max(now + Math.min(DAY, 3600 * 2 ** (times - 1)), e.until || 0));
     }
     trouble("update check", e);
-    tell(quiet ? "idle" : "problem", quiet ? "" : `Couldn't look for updates: ${e.message || e}. Is the internet on?`);
+    // The daily look says nothing, and an update it had found before stays there to be had (unless GitHub doesn't know
+    // DadsFam's release page any more). It tries again within the hour: the time of the last look is only kept when
+    // GitHub answered.
+    if (quiet && before.phase == "found" && e?.status != 404) tell("found", before.message, { manual: before.manual });
+    else tell(quiet ? "idle" : "problem", quiet ? "" : `Couldn't look for updates: ${sentence(e)}.` +
+      (e?.status == 404 ? " It looks again tomorrow." : advice(e)));
     return state;
   } finally {
     state.busy = false;
@@ -311,8 +404,18 @@ async function install() {
       const r = TEST_RUN ? await run(TEST_RUN, [file(rel.asset.name), "/S"]) : await run(file(rel.asset.name), ["/S"]);
       if (r.code != 0) throw new Error(`the installer stopped (${r.code})`);
     } else {
-      const r = await run(TEST_RUN || "/usr/bin/pkexec", [HELPER, file(rel.asset.name), file("SHA256SUMS"), file("SHA256SUMS.sig")]);
-      if (r.code == 126 || r.code == 127) { tell("found", "Nothing was installed: the password window was closed. Press Update to try again."); return false; }
+      const files = [file(rel.asset.name), file("SHA256SUMS"), file("SHA256SUMS.sig")];
+      const r = await run(TEST_RUN || "/usr/bin/pkexec", [HELPER, ...files]);
+      // pkexec: 126 when the password window was closed, 127 when no password window could be shown (no polkit agent
+      // running) or this account may not install programs at all
+      if (r.code == 126) { tell("found", "Nothing was installed: the password window was closed. Press Update to try again."); return false; }
+      if (r.code == 127) {
+        // the files stay where they are, so that the line below works as it is
+        tell("problem", "Nothing was installed: this computer didn't let the update be installed from here (no password window " +
+          "came up, or this account may not install programs). To install it yourself, type this in a Terminal: " +
+          `pkexec ${HELPER} ${files.map(f => `"${f}"`).join(" ")}`, { manual: true });
+        return false;
+      }
       if (r.code != 0) throw new Error(r.out.split("\n").filter(Boolean).at(-1) || `the installer stopped (${r.code})`);
     }
     await IOUtils.remove(base, { recursive: true, ignoreAbsent: true });
@@ -323,7 +426,10 @@ async function install() {
     return true;
   } catch (e) {
     trouble("update", e);
-    tell("problem", `The update didn't work: ${e.message || e}. Nothing was changed.`);
+    // the helper's own last line may already say that nothing was installed
+    const why = sentence(e);
+    tell("problem", `The update didn't work: ${why}.${/Nothing was (changed|installed)$/.test(why) ? "" : " Nothing was changed."}` +
+      (e?.clock || e?.offline ? advice(e) : ""));
     return false;
   } finally {
     state.busy = false;
@@ -332,7 +438,9 @@ async function install() {
 
 function tick() {
   if (!pref.bool(CHECK, true) || state.busy || ["restart", "downloading", "installing"].includes(state.phase)) return;
-  if (Date.now() / 1000 - pref.int(LAST) >= DAY) check({ quiet: true });
+  const now = Date.now() / 1000, since = now - pref.int(LAST), wait = pref.int(WAIT) - now;
+  // a time in the future that can't be right (the computer's clock was wrong then, and has been put right) counts as none
+  if ((since >= DAY || since < -3600) && (wait <= 0 || wait > 2 * DAY)) check({ quiet: true });
 }
 
 export const updater = {

@@ -4,6 +4,8 @@
     tests/test_signature.py RELEASES [WINE-EXE]
 
 RELEASES: a folder for every version with Mozilla's untouched KEY, SHA512SUMS and SHA512SUMS.asc.
+DFB_WITHDRAWN: the same for a release signed with a signing key that Mozilla has withdrawn since (Firefox 153.0, signed
+with 5ECB6497C1A20256), to try that our own copy of Mozilla's key (packaging/mozilla-key.asc) keeps it withdrawn.
 WINE-EXE: the same program built for Windows; then the real files are checked with Windows' cryptography (in Wine) as well.
 Needs: gcc, openssl-devel, gpg.
 """
@@ -116,6 +118,71 @@ try:
         expect("no key", False, put("empty", b""), s, d)
         expect("the key file as signature", False, k, k, d)
 
+    print("a signing key that Mozilla has withdrawn")
+    ours = ROOT + "/packaging/mozilla-key.asc"
+    cat = lambda name, *files: put(name, b"\n".join(open(f, "rb").read() for f in files))
+    expect("our own copy of Mozilla's key is the pinned key, and the newest list is signed with it", True, ours, s, d)
+    if os.environ.get("DFB_WITHDRAWN"):
+        wk, ws, wd = (os.path.join(os.environ["DFB_WITHDRAWN"], n) for n in ("KEY", "SHA512SUMS.asc", "SHA512SUMS"))
+        expect("(Firefox 153's list with the key file of its day, which doesn't say yet that its signing key was withdrawn)", True, wk, ws, wd)
+        expect("the same with our copy of Mozilla's key in front: withdrawn", False, cat("w1", ours, wk), ws, wd)
+        expect("and with our copy after it", False, cat("w2", wk, ours), ws, wd)
+        expect("no copy can take the withdrawal back", False, cat("w3", ours, wk, wk), ws, wd)
+        expect("the newest list, with our copy in front of the key file that came with it", True, cat("w4", ours, k), s, d)
+        expect("a signing key newer than our copy still counts, from the key file that came with the list", True, cat("w5", wk, k), s, d)
+    else:
+        bad += 1
+        print("  WRONG no release signed with a withdrawn key was given (DFB_WITHDRAWN)")
+
+    print("more than one signature on the list")
+    # A good signature of somebody else's next to a withdrawn signing key's must never make the list Mozilla's (the Linux
+    # updater had that hole: tests/test_updater.py). Each signature is judged on its own here: made by a key of the pinned
+    # main key that still counts, or it doesn't count at all. Mozilla's lists carry one block; of more blocks the first is read.
+    mal = new_key("Mallory")[0]
+    mk = export(mal, "m.key")
+    if os.environ.get("DFB_WITHDRAWN"):
+        msig = sign(mal, wd, "m-w.sig")
+        for where, both in (("after it", (ws, msig)), ("in front of it", (msig, ws))):
+            for day, key in (("the key file of its day", wk), ("today's key file", k)):
+                expect(f"Firefox 153's list with somebody else's good signature {where}, their key added to {day}", False,
+                       cat("x.key", ours, key, mk), cat("x.sig", *both), wd)
+    # made here: P signs with A (withdrawn afterwards as stolen: our copy of P's key says so, the key file of A's day
+    # doesn't), with B, and with C, newer than our copy, which only the newest key file has
+    p = new_key("Test Releases", use="cert")[0]
+    for _ in "AB":
+        gpg("--quick-add-key", p, "rsa3072", "sign", "never")
+    fp = lambda: re.findall(r"^fpr:+([0-9A-F]{40}):", sh("gpg", "--batch", "--with-colons", "--list-keys", p).stdout.decode(), re.M)
+    sa, sb = fp()[1:3]
+    lst = put("list", open(d, "rb").read())
+    sA, sB, sM = sign(sa, lst, "sA.sig"), sign(sb, lst, "sB.sig"), sign(mal, lst, "sM.sig")
+    sAB = sign(sa, lst, "sAB.sig", "--local-user", sb + "!")
+    sAM = sign(sa, lst, "sAM.sig", "--local-user", mal + "!")
+    old = export(p, "p-old.key")
+    sh("gpg", "--batch", "--yes", "--pinentry-mode", "loopback", "--passphrase", "", "--command-fd", "0", "--no-tty", "--edit-key", p,
+       input=b"key 1\nrevkey\ny\n1\nstolen\n\ny\nsave\n", check=False)
+    mine = export(p, "p-ours.key")
+    sMB = sign(mal, lst, "sMB.sig", "--local-user", sb + "!")
+    gpg("--quick-add-key", p, "rsa3072", "sign", "never")
+    sC = sign(fp()[3], lst, "sC.sig")
+    new = export(p, "p-new.key")
+    expect("(A's signature is good where nobody knows that A was withdrawn)", True, cat("y0", old, old), sA, lst, pin=p)
+    for what, want, sg, files in [
+        ("the withdrawn A alone, with the key file of its day", False, sA, (old,)),
+        ("A, then somebody else's good signature, with the key file of A's day and their key", False, cat("y1", sA, sM), (old, mk)),
+        ("the same with the newest key file", False, cat("y1", sA, sM), (new, mk)),
+        ("somebody else's good signature, then A, with the key file of A's day", False, cat("y2", sM, sA), (old, mk)),
+        ("the same with the newest key file", False, cat("y2", sM, sA), (new, mk)),
+        ("A and somebody else's in one signature block", False, sAM, (new, mk)),
+        ("somebody else's good signature alone", False, sM, (new, mk)),
+        ("B, a signing key that still counts", True, sB, (old,)),
+        ("C, newer than our copy, from the newest key file", True, sC, (new,)),
+        ("C without the key file that has it", False, sC, (old,)),
+        ("B, then A", True, cat("y3", sB, sA), (new,)),
+        ("A and B in one signature block", True, sAB, (new,)),
+        ("somebody else's and B in one signature block", True, sMB, (new, mk)),
+    ]:
+        expect(what, want, cat("y.key", mine, *files), sg, lst, pin=p)
+
     print("somebody else")
     moz_raw = sh("gpg", "--dearmor", input=open(k, "rb").read()).stdout
     evil, evil_sub = new_key("Mozilla Software Releases")[0], None
@@ -184,8 +251,15 @@ try:
         print("with Windows' own cryptography (Wine)")
         wine = ["wine", sys.argv[2]]
         z = lambda p: "Z:" + p.replace("/", "\\")
+        withdrawn = [("a signing key Mozilla has withdrawn", False, cat("w1", ours, wk), ws, wd, PIN),
+                     ("the newest list with our copy in front", True, cat("w4", ours, k), s, d, PIN),
+                     ("Firefox 153's list with somebody else's good signature after it", False, cat("x.key", ours, wk, mk), cat("x.sig", ws, msig), wd, PIN)
+                     ] if os.environ.get("DFB_WITHDRAWN") else []
+        withdrawn += [("a withdrawn signing key's signature, then somebody else's good one", False, cat("y.key", mine, new, mk), cat("y1", sA, sM), lst, p),
+                      ("a withdrawn signing key's and a good one's in one signature block", True, cat("y.key", mine, new), sAB, lst, p)]
         for what, want, kk, ss, dd, pin in (("the real list", True, k, s, d, PIN), ("one bit changed", False, k, s, flip(d, "d1", 1000), PIN), ("somebody else's", False, ek, es, fake, PIN),
-                                            ("their signing key with their pin", True, ek, ess, fake, evil), ("a signing key past its date", False, ak, asg, fake, a), ("SHA-1", False, fk, weak, fake, f)):
+                                            ("their signing key with their pin", True, ek, ess, fake, evil), ("a signing key past its date", False, ak, asg, fake, a), ("SHA-1", False, fk, weak, fake, f),
+                                            *withdrawn):
             expect(what, want, z(kk), z(ss), z(dd), pin=pin, prog=wine)
 finally:
     subprocess.run(["gpgconf", "--kill", "all"], stderr=subprocess.DEVNULL)

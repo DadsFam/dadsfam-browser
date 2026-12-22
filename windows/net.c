@@ -14,7 +14,34 @@
 #define WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY 4
 #endif
 
+#ifndef WINHTTP_OPTION_REDIRECT_POLICY
+#define WINHTTP_OPTION_REDIRECT_POLICY 88
+#endif
+#ifndef WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP
+#define WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP 1
+#endif
+#ifndef WINHTTP_OPTION_MAX_HTTP_AUTOMATIC_REDIRECTS
+#define WINHTTP_OPTION_MAX_HTTP_AUTOMATIC_REDIRECTS 89
+#endif
+#ifndef ERROR_WINHTTP_REDIRECT_FAILED
+#define ERROR_WINHTTP_REDIRECT_FAILED 12156
+#endif
+#define MOST_STEPS 5            /* a server may send a download on (download.mozilla.org does, to its CDN): at most this often */
+
 typedef struct { HINTERNET session, server, request; DWORD code; uint64_t length, whole; } Answer;
+
+static int answered;            /* the last download that didn't come: 1 = a server did answer, but not with the file */
+int net_answered(void) { return answered; }
+
+/* 1 when an address may be used: HTTPS, or the tests' own server on this computer. host gets its name. */
+static int secure_address(const wchar_t *url, wchar_t host[256]) {
+  URL_COMPONENTS u = { .dwStructSize = sizeof u, .dwHostNameLength = (DWORD)-1, .dwUrlPathLength = (DWORD)-1, .dwExtraInfoLength = (DWORD)-1 };
+  host[0] = 0;
+  if (!WinHttpCrackUrl(url, 0, 0, &u) || u.dwHostNameLength > 255) return 0;
+  memcpy(host, u.lpszHostName, u.dwHostNameLength * sizeof *host);
+  host[u.dwHostNameLength] = 0;
+  return u.nScheme == INTERNET_SCHEME_HTTPS || !wcscmp(host, L"127.0.0.1");
+}
 
 static void hang_up(Answer *a) {
   if (a->request) WinHttpCloseHandle(a->request);
@@ -29,9 +56,7 @@ static int call(const wchar_t *url, uint64_t from, Answer *a) {
   wchar_t host[256], text[128];
   memset(a, 0, sizeof *a);
   if (!WinHttpCrackUrl(url, 0, 0, &u) || u.dwHostNameLength > 255) return 0;
-  memcpy(host, u.lpszHostName, u.dwHostNameLength * sizeof *host);
-  host[u.dwHostNameLength] = 0;
-  if (u.nScheme != INTERNET_SCHEME_HTTPS && wcscmp(host, L"127.0.0.1")) { note(L"refused: %ls isn't a secure address", url); return 0; }
+  if (!secure_address(url, host)) { note(L"refused: %ls isn't a secure address", url); return 0; }
   a->session = WinHttpOpen(L"WinHTTP", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
   if (!a->session) a->session = WinHttpOpen(L"WinHTTP", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
   if (!a->session) return 0;
@@ -44,6 +69,13 @@ static int call(const wchar_t *url, uint64_t from, Answer *a) {
   if (a->server)
     a->request = WinHttpOpenRequest(a->server, L"GET", u.lpszUrlPath, NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
                                     u.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0);
+  if (a->request) {
+    /* Steps on to another address are followed by WinHTTP itself, but never from HTTPS to plain HTTP, and only so often.
+     * Where the answer finally came from is checked below as well. */
+    DWORD policy = WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP, most = MOST_STEPS;
+    WinHttpSetOption(a->request, WINHTTP_OPTION_REDIRECT_POLICY, &policy, sizeof policy);
+    WinHttpSetOption(a->request, WINHTTP_OPTION_MAX_HTTP_AUTOMATIC_REDIRECTS, &most, sizeof most);
+  }
   if (a->request && from) {
     wchar_t *range = wfmt(L"Range: bytes=%I64u-", from);
     WinHttpAddRequestHeaders(a->request, range, (DWORD)-1, WINHTTP_ADDREQ_FLAG_ADD);
@@ -52,10 +84,28 @@ static int call(const wchar_t *url, uint64_t from, Answer *a) {
   if (!a->request || !WinHttpSendRequest(a->request, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
       !WinHttpReceiveResponse(a->request, NULL) ||
       !WinHttpQueryHeaders(a->request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &a->code, &n, WINHTTP_NO_HEADER_INDEX)) {
-    note(L"can't reach %ls (%lu)", host, GetLastError());
+    DWORD e = GetLastError();
+    answered = e == ERROR_WINHTTP_REDIRECT_FAILED;
+    if (answered) note(L"refused: %ls sent the download on more than %d times, or to an address that isn't secure", host, MOST_STEPS);
+    else note(L"can't reach %ls (%lu)", host, e);
     hang_up(a);
     return 0;
   }
+  /* the address the answer came from, after any steps on */
+  DWORD size = 0;
+  wchar_t *final = NULL, there[256];
+  WinHttpQueryOption(a->request, WINHTTP_OPTION_URL, NULL, &size);
+  if (size && size < 65536 && (final = xmalloc(size + sizeof *final)) && WinHttpQueryOption(a->request, WINHTTP_OPTION_URL, final, &size)) {
+    final[size / sizeof *final] = 0;
+    if (!secure_address(final, there)) {
+      note(L"refused: %ls sent the download on to %ls, which isn't a secure address", host, final);
+      answered = 1;
+      free(final);
+      hang_up(a);
+      return 0;
+    }
+  }
+  free(final);
   n = sizeof text;
   if (WinHttpQueryHeaders(a->request, WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_HEADER_NAME_BY_INDEX, text, &n, WINHTTP_NO_HEADER_INDEX))
     a->length = _wcstoui64(text, NULL, 10);
@@ -93,6 +143,7 @@ int net_get(const wchar_t *url, const wchar_t *to) {
     Answer a;
     int ok = 0;
     if (i) Sleep(2000 * i);
+    answered = 0;
     if (!call(url, 0, &a)) continue;
     if (a.code == 200) {
       HANDLE f = CreateFileW(to, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -100,7 +151,10 @@ int net_get(const wchar_t *url, const wchar_t *to) {
         ok = pour(&a, f, 0, 16 << 20, NULL, NULL) > 0;
         CloseHandle(f);
       }
-    } else note(L"%ls answered %lu", url, a.code);
+    } else {
+      note(L"%ls answered %lu", url, a.code);
+      answered = 1;
+    }
     hang_up(&a);
     if (ok) return 1;
     DeleteFileW(to);
@@ -126,13 +180,15 @@ int net_get_big(const wchar_t *url, const wchar_t *to, NetStep step, void *ctx) 
         CloseHandle(f);
       }
     } else {
-      /* 416: the part is complete already, or it isn't a part of this file. The checksum will tell. */
+      /* 416: the part is complete already (the checksum will tell), or it isn't a part of this file: start again. The
+       * same when the server sent another part than the one asked for (0). After any other answer (the server is busy)
+       * what came is kept, and the next try goes on from there; a server that sends the whole file again instead of the
+       * rest (200, above) starts it again by itself. */
       note(L"%ls answered %lu", url, a.code);
       if (a.code == 416 && i == 1) ok = 1;
-      else DeleteFileW(part);
+      else if (a.code == 416 || !a.code) DeleteFileW(part);
     }
     hang_up(&a);
-    if (ok == 0 && i == 4) DeleteFileW(part);          /* the server may not want to go on with this part: start again */
   }
   if (ok > 0) ok = MoveFileExW(part, to, MOVEFILE_REPLACE_EXISTING) ? 1 : 0;
   free(part);

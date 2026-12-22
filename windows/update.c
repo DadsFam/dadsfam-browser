@@ -472,11 +472,29 @@ static int compare_versions(const wchar_t *a, const wchar_t *b) {
 
 static wchar_t *in_store(const wchar_t *name) { return wfmt(L"%ls\\%ls", at.store, name); }
 
+/* Mozilla's key as it was when this version was made, inside the program itself: it also says which of its signing keys
+ * Mozilla has withdrawn. A key file that comes with a download can add Mozilla's newer keys, but can't bring one back. */
+static char *our_copy(size_t *n) {
+  HRSRC r = FindResourceW(NULL, MAKEINTRESOURCEW(3), MAKEINTRESOURCEW(10));     /* 3 RCDATA in app.rc */
+  HGLOBAL g = r ? LoadResource(NULL, r) : NULL;
+  const char *p = g ? LockResource(g) : NULL;
+  DWORD size = r ? SizeofResource(NULL, r) : 0;
+  char *copy;
+  if (!p || !size) return NULL;
+  copy = xmalloc(size + 1);
+  memcpy(copy, p, size);
+  copy[size] = 0;
+  *n = size;
+  return copy;
+}
+
+static int clock_wrong;          /* the last signature that wasn't right may only have looked wrong because of the clock */
+
 /* 1. Mozilla's signature over the checksum list, made with the pinned release key. */
 static int check_signature(const wchar_t *more) {
   static const wchar_t *const names[] = { L"KEY", L"SHA512SUMS.asc", L"SHA512SUMS" };
-  char *text[3];
-  size_t n[3] = { 0 };
+  char *text[3], *ours, *keys = NULL;
+  size_t n[3] = { 0 }, ours_n = 0;
   const char *why = "a file is missing";
   int ok = 1;
   for (int i = 0; i < 3; i++) {
@@ -485,9 +503,20 @@ static int check_signature(const wchar_t *more) {
     free(p);
     free(name);
   }
-  if (ok) ok = pgp_check(text[0], n[0], text[1], n[1], text[2], n[2], PIN, (uint64_t)time(NULL), &why);
+  if (!(ours = our_copy(&ours_n))) { why = "this program's own copy of Mozilla's key is missing"; ok = 0; }
+  if (ok) {
+    keys = xmalloc(ours_n + 1 + n[0] + 1);           /* our copy first, then the one that came with the download */
+    memcpy(keys, ours, ours_n);
+    keys[ours_n] = '\n';
+    memcpy(keys + ours_n + 1, text[0], n[0]);
+    keys[ours_n + 1 + n[0]] = 0;
+    ok = pgp_check(keys, ours_n + 1 + n[0], text[1], n[1], text[2], n[2], PIN, (uint64_t)time(NULL), &why);
+  }
+  clock_wrong = !ok && strstr(why, "at this date");
   if (!ok) note(L"the signature isn't right: %hs", why);
   for (int i = 0; i < 3; i++) free(text[i]);
+  free(ours);
+  free(keys);
   return ok;
 }
 /* 2. The file is the one in that list. */
@@ -626,7 +655,12 @@ static int get_engine(const wchar_t *v) {
     if (!ok || !MoveFileExW(a, b, MOVEFILE_REPLACE_EXISTING)) DeleteFileW(a);
     free(name); free(a); free(b);
   }
-  if (!ok) { fail(L"What came from Mozilla's server isn't signed by Mozilla, so it wasn't used. Nothing was changed.", L"Mozilla signature check FAILED, nothing was changed"); goto out; }
+  if (!ok) {
+    fail(clock_wrong ? L"Mozilla's signature on the new engine doesn't fit this computer's date. Check that this computer's date and time are right. Nothing was changed."
+                     : L"What came from Mozilla's server isn't signed by Mozilla, so it wasn't used. Nothing was changed.",
+         L"Mozilla signature check FAILED, nothing was changed");
+    goto out;
+  }
   if (!is_file(file) || !check_sum(v, file)) {
     struct load l = { later, 0, 0 };
     DeleteFileW(file);
@@ -706,7 +740,12 @@ static int work(int mode) {
   DeleteFileW(to);
   free(url);
   free(to);
-  if (!text) { fail(L"Mozilla can't be reached. Is the internet on? It is tried again by itself.", L"can't reach Mozilla (no internet?)"); ok = 0; goto out; }
+  if (!text) {
+    if (net_answered()) fail(L"Mozilla's server answered with an error. It is tried again by itself.", L"no usable answer from Mozilla's version list");
+    else fail(L"Mozilla can't be reached. Is the internet on? It is tried again by itself.", L"can't reach Mozilla (no internet?)");
+    ok = 0;
+    goto out;
+  }
   if ((p = strstr(text, "\"LATEST_FIREFOX_VERSION\"")) && (p = strchr(p + 24, ':')) && (p = strchr(p, '"'))) {
     p[1 + strcspn(p + 1, "\"")] = 0;
     if (good_version(p + 1)) want = to_wide(p + 1);

@@ -99,9 +99,12 @@ newer "$new" "$installed" || fail 6 "Version $new isn't newer than the $installe
 # 4. The system's package manager
 case $kind in
   rpm)
-    # dnf, which can also bring a new dependency; without internet it may not get that far, and rpm can do the rest
+    # dnf, which can also bring a new dependency; without internet it may not get that far, and rpm can do the rest.
+    # DadsFam's own signature and the checksum were checked above. rpm 6 (Fedora 45 and later) also asks for an OpenPGP
+    # signature of its own kind by default, which DadsFam's packages don't carry, so rpm is told not to ask for that one;
+    # it still checks the package's own digests, so a damaged package is still refused.
     if command -v dnf >/dev/null && dnf install -y -q -- "$work/$name" >&2; then :
-    else rpm -U -- "$work/$name" >&2 || fail 7 "The package manager couldn't install the update."; fi ;;
+    else rpm -U --nosignature -- "$work/$name" >&2 || fail 7 "The package manager couldn't install the update."; fi ;;
   pacman) pacman -U --noconfirm -- "$work/$name" >&2 || fail 7 "The package manager couldn't install the update." ;;
 esac
 echo "DadsFam Browser $new is installed."

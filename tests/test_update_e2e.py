@@ -7,6 +7,7 @@ Run it as an ordinary user, on a test computer (a container) where DadsFam Brows
 from a build that trusts a throwaway test key, and where its engine is in /opt/dadsfam-browser. RELEASE is a folder with
 the newer version's files, SHA256SUMS and SHA256SUMS.sig (made with the test key). STANDIN is a small program that takes the
 place of pkexec's password window, for instance one that runs `sudo -n "$@"` with a sudo rule for the update helper only.
+The stand-in answers the way GitHub does (tests/fake_github.py): every download is a 302 on to its file store.
 What happens is what a person sees: the browser finds the newer version by itself, the menu says so, Update now in
 Settings is pressed with a real click, the helper checks it all once more as the administrator, the package manager
 installs it, the engine gets the new layer, and the browser says to restart. Started again, it is the new version.
@@ -50,8 +51,8 @@ def main():
     server = subprocess.Popen([sys.executable, "-I", os.path.join(HERE, "fake_github.py"), RELEASE, new], stdout=subprocess.PIPE, text=True,
                               env=dict(os.environ, FAKE_GITHUB_LOG=tmp))
     try:
-        port = int(server.stdout.readline().strip())
-        run(tmp, log, port, new, before, engine_before)
+        port, files = int(server.stdout.readline()), int(server.stdout.readline())
+        run(tmp, log, port, files, new, before, engine_before)
     finally:
         server.terminate()
     shutil.rmtree(tmp, ignore_errors=True)
@@ -59,8 +60,9 @@ def main():
     sys.exit(0 if all(results) else 1)
 
 
-def run(tmp, log, port, new, before, engine_before):
-    env = dict(os.environ, DADSFAM_UPDATE_TEST=f"http://127.0.0.1:{port}", DADSFAM_UPDATE_TEST_RUN=STANDIN, HOME=tmp)
+def run(tmp, log, port, files, new, before, engine_before):
+    env = dict(os.environ, DADSFAM_UPDATE_TEST=f"http://127.0.0.1:{port}", DADSFAM_UPDATE_TEST_FILES=f"http://127.0.0.1:{files}",
+               DADSFAM_UPDATE_TEST_RUN=STANDIN, HOME=tmp)
     prefs = {"browser.shell.checkDefaultBrowser": False, "dadsfam.update.last": 0}
     print(f"installed {before}, offered {new}, engine {engine_before}", flush=True)
     b = Browser(ENGINE, os.path.join(tmp, "profile"), env=env, prefs=prefs, size=(1300, 860))
@@ -110,6 +112,8 @@ def run(tmp, log, port, new, before, engine_before):
         asked = open(log).read()
         check("only the release, its list, its signature and its package were fetched",
               all(x in asked for x in ("/releases/latest", "/SHA256SUMS", "/SHA256SUMS.sig")) and ".exe" not in asked, asked[-600:])
+        check("each through GitHub's 302 to its file store, with no cookie or password",
+              "/github-production-release-asset/" in asked and "\nCOOKIE" not in asked and "\nAUTH" not in asked, asked[-600:])
     finally:
         b.quit()
     b = Browser(ENGINE, os.path.join(tmp, "profile"), env=env, prefs=prefs, size=(1300, 860))

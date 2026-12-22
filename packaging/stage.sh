@@ -32,6 +32,8 @@ put 644 linux/dadsfam-browser.desktop usr/share/applications/dadsfam-browser.des
 put 644 linux/za.co.dadsfam.browser.policy usr/share/polkit-1/actions/za.co.dadsfam.browser.policy
 # the public half of DadsFam's release key, for install-update (DFB_RELEASE_KEY: a test key, for test builds)
 put 644 "${DFB_RELEASE_KEY:-packaging/release-key.pem}" usr/share/dadsfam-browser/release-key.pem
+# Mozilla's release key as it was when this version was made, for update-engine: it says which signing keys Mozilla withdrew
+put 644 packaging/mozilla-key.asc usr/share/dadsfam-browser/mozilla-key.asc
 put 644 linux/za.co.dadsfam.browser.metainfo.xml usr/share/metainfo/za.co.dadsfam.browser.metainfo.xml
 cat NOTICE.txt <(echo; echo) LICENSE > "$work/LICENSE.txt"
 put 644 "$work/LICENSE.txt" usr/share/dadsfam-browser/LICENSE.txt

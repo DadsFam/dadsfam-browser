@@ -4,7 +4,8 @@
 #   tests/test_install_update.sh PACKAGES KEY OTHER_KEY
 # PACKAGES holds the packages of OLD and of a newer version NEW (rpm or pacman, whichever this computer uses), made with
 # the public half of KEY (DFB_RELEASE_KEY=... when building). KEY and OTHER_KEY are private Ed25519 keys made only for
-# tests. Every case gets its own folder; the last case installs NEW for real.
+# tests. Every case gets its own folder; the last cases install NEW for real (on RPM systems also with rpm on its own,
+# as when dnf can't, after putting OLD back each time).
 set -uo pipefail
 export LC_ALL=C
 [ "$(id -u)" = 0 ] || { echo "run this as the administrator"; exit 2; }
@@ -108,6 +109,38 @@ else bad=$((bad + 1)); echo "WRONG  $left folders left behind in /var/tmp"; fi
 d="$T/older"; mkdir "$d"; cp "$PKGS/$OLD_PKG" "$d/"; sign "$d" "$KEY"
 case_ "going back to an older version" 6 -- $(args "$d" "$OLD_PKG")
 case_ "the same update once more" 6 -- $(args "$(fresh again)" "$NEW_PKG")
+
+# When dnf can't (it isn't there, or it fails, as without internet for its lists), rpm installs the update by itself.
+# rpm 6 (Fedora 45) asks for an OpenPGP signature by default, which DadsFam's packages don't carry (DadsFam's own
+# signature was checked instead), so the helper tells it not to ask for that; rpm still checks the package's digests.
+if [ "$kind" = rpm ]; then
+  dnf_at=$(command -v dnf || true)
+  back() { rpm -U --oldpackage --nosignature --quiet "$PKGS/$OLD_PKG" >/dev/null 2>&1; [ "$(installed)" = "$OLD" ]; }
+  ours() { if [ "$(installed)" = "$1" ]; then ok=$((ok + 1)); echo "right  the package manager says $1 is installed"
+           else bad=$((bad + 1)); echo "WRONG  the package manager says $(installed) is installed, wanted $1"; fi; }
+  echo "rpm on its own: $(rpm --version), signatures asked for: $(rpm --eval %_pkgverify_level)"
+  if [ -n "$dnf_at" ] && back; then
+    mv "$dnf_at" "$dnf_at.away"
+    case_ "without dnf, rpm installs it by itself" 0 -- $(args "$(fresh nodnf)" "$NEW_PKG")
+    mv "$dnf_at.away" "$dnf_at"
+    ours "$NEW"
+    back
+    cp -P "$dnf_at" "$T/dnf.real"; rm -f "$dnf_at"; printf '#!/bin/sh\necho "Failed to download metadata (no internet)" >&2\nexit 1\n' > "$dnf_at"; chmod 755 "$dnf_at"
+    case_ "when dnf fails, rpm installs it by itself" 0 -- $(args "$(fresh dnffails)" "$NEW_PKG")
+    rm -f "$dnf_at"; cp -P "$T/dnf.real" "$dnf_at"
+    ours "$NEW"
+    back
+    # a package that is damaged inside, with a checksum list made for it and signed: rpm's own digests still refuse it
+    d="$T/damaged"; mkdir "$d"; cp "$PKGS/$NEW_PKG" "$d/"; size=$(stat -c %s "$d/$NEW_PKG")
+    printf 'x' | dd of="$d/$NEW_PKG" bs=1 seek=$((size - 5000)) conv=notrunc status=none; sign "$d" "$KEY"
+    mv "$dnf_at" "$dnf_at.away"
+    case_ "a package damaged inside is still refused by rpm's own digests" 7 -- $(args "$d" "$NEW_PKG")
+    mv "$dnf_at.away" "$dnf_at"
+    ours "$OLD"
+  else
+    bad=$((bad + 1)); echo "WRONG  dnf isn't here, or $OLD couldn't be put back, so rpm on its own wasn't tried"
+  fi
+fi
 
 echo "$ok right, $bad wrong"
 [ "$bad" = 0 ]

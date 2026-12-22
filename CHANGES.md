@@ -1,3 +1,129 @@
+# 3.0.1, compared with 3.0.0
+
+## What people notice
+
+- **Updating by itself works again.** In 2.1.0 and 3.0.0, **Update now** stopped with "The update didn't work: GitHub
+  answered 302. Nothing was changed." GitHub doesn't hand out a release's files itself: it answers "302 Found" and sends
+  the browser on to its file store, `release-assets.githubusercontent.com`. The browser did follow it and the file came,
+  but it then read GitHub's first answer, the 302, instead of the file store's, and stopped. 3.0.1 reads the answer that
+  brings the file. Nothing was ever installed wrongly: those versions stopped before anything was checked or installed.
+- **Once, by hand.** Because of that very fault, 2.1.0 and 3.0.0 can't fetch 3.0.1 by themselves. Install 3.0.1 once: on
+  Fedora and Arch with four lines in a Terminal that fetch the package and DadsFam's signed checksum list and hand them to
+  the update helper that came with 2.1.0 and 3.0.0 (it checks the signature and the checksum, as an update does); on
+  Windows by running the installer. The release notes and the README have the lines, and on Fedora one more for when
+  the helper ends with "The package manager couldn't install the update." (one of the computer's software sources can't
+  be reached just then): it checks the files once more and installs the package without asking the software sources.
+  Bookmarks, passwords, open tabs, history and settings stay. From 3.0.1 on, updates come by themselves again.
+- **Words that say what happened** when an update can't be had:
+  - GitHub busy (it answers 60 questions an hour from one internet address, shared by everybody behind it): "GitHub is busy:
+    it has had too many questions from this internet address, and asks to wait about 25 minutes. It looks again by itself."
+    The daily look then waits as long as GitHub asks, and at least an hour, then two, four and so on up to a day, instead
+    of asking again every hour.
+  - No release page: "DadsFam's release page wasn't found on GitHub. It looks again tomorrow." (3.0.0 said "You have the
+    newest version".)
+  - A file of the release that isn't there (taken away after the look): "one of the update's files wasn't found on GitHub".
+  - No password window (no polkit agent, or an account that may not install programs): a message of its own, with the line
+    to type in a Terminal; the downloaded files stay for it.
+  - A secure connection that can't be checked: "Check that this computer's date and time are right."
+  - "Is the internet on?" only when no answer came at all.
+- **An update that was found stays on offer** when a later daily look gets no good answer (GitHub busy, an error, no
+  internet): 3.0.0 then forgot it, in Settings and the menu, until a look got through. Only when GitHub no longer knows the
+  release page is it taken away.
+- **Fedora 45**: when `dnf` can't install an update (for example without its package lists), the helper lets `rpm` do it.
+  rpm 6 on Fedora 45 wants an OpenPGP signature on every package, which ours don't carry (DadsFam signs the checksum list
+  instead, and the helper checks that first), so it said "does not verify: no signature". It now skips that one check for
+  that one command; rpm's own checksums of the package are still checked.
+- **Shield**: "Turn off for this site" works again with uBlock Origin 1.78, which answers in a new way; with 1.78 uBlock
+  went on blocking on a site that was turned off.
+- **Engine updates from Mozilla** (the engine is Mozilla's, checked and dressed by DadsFam):
+  - On a line that keeps breaking off, what came is kept, try after try (3.0.0 threw it away at the fourth try, and on
+    Windows also when the server was busy for a moment).
+  - On a slow line, the checksum list (almost 1 MB) may take longer than five minutes to come; it is given up only when
+    nothing comes for a minute.
+  - "Mozilla's server answered with an error" and "Mozilla's answer couldn't be read" instead of "Mozilla can't be reached.
+    Is the internet on?"; on Linux, a certificate that can't be checked asks to check the date and time; on Windows, so does
+    a signature that doesn't fit the computer's date.
+  - A signing key that Mozilla has withdrawn (5ECB6497C1A20256, which signed Firefox 153 in July 2026) is refused, also when a download comes
+    with an older key file that doesn't say so yet: the updater carries its own copy of Mozilla's key. Mozilla's newer
+    signing keys still count, from the key file that comes with each release.
+  - The start check every new engine passes before anybody gets it fails only when part of the window is missing. In
+    2.1.0 and 3.0.0 one small complaint of the layer's (with a newer engine, say, a panel that had to be mended) failed
+    it too: after a few tries the engine went in at the "plain" level, without the DadsFam layer and with it without
+    the updater, so a fixed DadsFam release couldn't come by itself. Complaints are still written down and shown.
+  - On Linux, one and the same signature on Mozilla's list has to be good and made with Mozilla's key. 3.0.0 took "made with
+    Mozilla's key" from one signature and "good" from any, so a list with a signature of Mozilla's that no longer counts
+    and a good one of somebody else's next to it would have passed. (Windows judges each signature on its own already.)
+  - On Linux the engine is looked for every 4 hours by the clock and 3 minutes after the computer starts, and a round that
+    was missed while the computer was off or asleep is made up when it's on again (3.0.0 counted 4 hours of the computer
+    being awake, so a laptop that sleeps a lot looked seldom).
+
+Nothing else in the window changed: the window, menus and Settings are 3.0.0's.
+
+## Underneath
+
+| Part | 3.0.0 | 3.0.1 |
+|---|---|---|
+| Which answer is read (`layer/ui/updater.sys.mjs`) | the first request's, which for every download only holds GitHub's "302 Found" | the request that brings the file |
+| Steps on to another address | each one checked (HTTPS, GitHub's own addresses: a fixed list of three file stores), without a limit of our own | the same check on every step, at most 5 steps (GitHub takes one), and the address the answer came from checked once more; after a step, `github.com`, `api.github.com` or any name under `githubusercontent.com` (on a dot boundary, HTTPS, no port or password), so that GitHub moving its file store can't stop updates |
+| A daily look that fails after an update was found | the update forgotten (`idle`) | kept (`found`), unless GitHub answered 404 |
+| Cookies and passwords | none sent or kept | the same, now also proved on every step of the way (the tests and the real GitHub) |
+| GitHub's rate limits (403 with `x-ratelimit-remaining: 0`, or 429 with `retry-after`) | "GitHub answered 403. Is the internet on?", asked again every hour | when, in plain words; the daily look waits until GitHub's `x-ratelimit-reset` or `retry-after`, at least 1, 2, 4... hours, at most a day (`dadsfam.update.wait`, `dadsfam.update.busy`) |
+| No release on GitHub (404) | "You have the newest version" | said as it is, looked for again the next day |
+| A file of the release that answers 404 | "GitHub answered 404" | "one of the update's files wasn't found on GitHub" |
+| `pkexec` exit 127 | "The update didn't work" | its own message, with the helper line to type |
+| Certificate or TLS errors (the engine's security module) | "no answer from GitHub. Is the internet on?" | "the secure connection to GitHub couldn't be checked. Check that this computer's date and time are right." |
+| A clock that was wrong when the last look was made | a last look "in the future" stopped the daily look | a last look or wait more than an hour or two days ahead is not believed |
+| A message from the update helper | "...couldn't install the update.. Nothing was changed." | one full stop, and "nothing was changed" said once |
+| `rpm -U` in the helper, when dnf can't | refused by rpm 6 on Fedora 45 ("no signature") | `rpm -U --nosignature`: the package's own digests still checked, DadsFam's signature checked before |
+| uBlock Origin's answer to the Shield (`DadsFamUboChild.sys.mjs`) | only by callback (1.77) | by callback or by promise (1.78), copied out, 10 seconds at most |
+| Engine downloads, Linux (`linux/update-engine`, curl) | followed steps on, HTTPS only, up to 50 | HTTPS only on every step (`--proto-redir =https`), at most 5 |
+| Engine downloads, Windows (`windows/net.c`, WinHTTP) | followed steps on (never from HTTPS to HTTP), up to 10 | at most 5, and the address the answer finally came from has to be HTTPS |
+| A download that broke off | the part thrown away at the fourth try; on Windows also after any answer but 200, 206 or 416 | kept; thrown away only when the server sends the whole file instead of the rest (curl 33, or 200), or says the part can't go on (416) |
+| The engine archive's size (Linux) | the last `Content-Length` among all the answers on the way | the last answer's own |
+| Small files (Linux) | `--max-time 300` | given up after a minute without anything coming (`--speed-limit 500 --speed-time 60`), an hour at most |
+| Mozilla's key | the key file that came with the download | our own copy first (`packaging/mozilla-key.asc`, in the package on Linux and inside `DadsFam Browser.exe` on Windows), then the one that came with the download; on Windows the copies are read as one key (`windows/pgp.c`) |
+| The start check's verdict (`layer/ui/boot.sys.mjs`, `selfTest()`) | failed on anything missing and on any complaint | fails only on something missing; complaints come along in the answer, and `check-engine` shows them |
+| Which signature counts (Linux, gpg's status lines) | the first `VALIDSIG`'s main key, and any `GOODSIG` | one signature: its `GOODSIG` and its `VALIDSIG` with Mozilla's main key, between one `NEWSIG` and the next (a `BADSIG`, `ERRSIG`, `EXPSIG`, `EXPKEYSIG` or `REVKEYSIG` in between ends it) |
+| The engine timer (`dadsfam-browser-update.timer`) | `OnUnitActiveSec=4h` (awake time), `Persistent=true` (which only works with a calendar) | `OnCalendar=*-*-* 00/4:00:00`, `Persistent=true`, `RandomizedDelaySec=10min`, `OnBootSec=3min` |
+
+## The tests now answer the way the real servers do
+
+The earlier stand-in for GitHub handed out files straight away. GitHub never does, which is why the tests passed while
+the real update failed.
+
+- `tests/fake_github.py` now answers like GitHub: every download is a 302 on to a signed address in a file store on a
+  second port, which runs out after a few minutes; github.com's cookies come along on the 302 and must never come back; the
+  API answers as `api.github.com` does, with its hourly limit of 60 (then 403 with `x-ratelimit-remaining: 0` and
+  `x-ratelimit-reset`) and its other limit (429 with `retry-after`). Against it, 3.0.0's updater fails with exactly "GitHub
+  answered 302", as on the real GitHub, and 3.0.1's goes through.
+- `tests/test_release_update.py`, 74 checks (was 38): the files come by the 302, no cookie or password goes along, a second
+  step on to another address, a step on to `http://`, a sixth step, five steps still followed, look-alikes of GitHub's
+  file store (`githubusercontent.com.evil.example`, `evilgithubusercontent.com`) refused and a new file store of GitHub's
+  taken, an address that has run out, a file of the release that isn't there, both rate limits and the waiting after
+  them, a daily look that fails after an update was found, no release page, no password window, a certificate that
+  can't be checked, and messages in one clean sentence.
+- `tests/test_install_update.sh`: on Fedora, rpm installs when dnf is missing or fails, and still refuses a package damaged
+  inside.
+- `tests/test_updater.py` (81 checks) and `tests/test_updater_windows.py` (52): Mozilla's stand-in sends downloads on (one
+  and five steps followed, a sixth refused, `http://` refused), breaks off five times, is busy, won't go on, is slow (the
+  list takes 5 1/2 minutes), answers with an error, has a certificate nobody trusts; a list signed with Mozilla's withdrawn
+  key (Mozilla's real files of Firefox 153.0), also with somebody else's good signature after it or in front of it; the
+  Linux signature check on its own, with keys made by the test (a withdrawn signing key next to a good one of somebody
+  else's, in one block or two, in either order: refused; a signing key that counts, also next to a withdrawn one or
+  somebody else's: accepted) and on Mozilla's real 162.0, 162.0.1 and 162.0.2; the computer's clock set to 2001 and 2030
+  (Windows, with libfaketime).
+- `tests/test_signature.py` (82): our copy of Mozilla's key, in front of or behind the key file of the day, keeps a withdrawn
+  signing key withdrawn, and lets a newer one through; more than one signature on a list (Windows judges each on its
+  own: a withdrawn signing key's next to somebody else's good one is refused).
+- `tests/test_start_check.py` (7, new): the start check's verdict in a running browser, and `check-engine` itself on
+  copies of a real engine: one complaint and nothing missing passes (and the complaint is shown), the address bar missing
+  fails.
+- Against the real servers: a 2.9.9 test build of 3.0.1's code (the real public key, never published) found the real
+  3.0.0 on github.com, came through its real 302, checked DadsFam's real signature and installed it, with the real `pkexec`,
+  helper and `dnf` on Fedora, `pacman` on Arch, and the real installer under Wine, while a launcher was running (the
+  installer put it aside, and the next look cleared it away). The released 2.1.0 and 3.0.0 failed there exactly as people
+  saw it.
+
 # 3.0.0, compared with 2.1.0
 
 ## What people notice

@@ -50,8 +50,9 @@ sudo dnf install ./dadsfam-browser-*-1.x86_64.rpm
 sudo pacman -U dadsfam-browser-*-1-x86_64.pkg.tar.zst
 ```
 
-Right after installing, your computer downloads the engine from Mozilla (about 80 MB). If you open the browser before that
-has finished, a small window shows how far it is, and the browser opens by itself when it's ready.
+Right after installing, your computer downloads the engine from Mozilla (about 100 MB; while it is unpacked it needs about
+700 MB of free space). If you open the browser before that has finished, a small window shows how far it is, and the
+browser opens by itself when it's ready.
 
 **Windows 10 and 11**
 
@@ -85,7 +86,10 @@ if your computer asks, and restart when it says so.
 
 Before anything is installed, the browser makes sure that:
 
-1. the files come from this exact project, over HTTPS, and only from GitHub's own servers;
+1. the files come from this exact project, over HTTPS, and only from GitHub's own servers (GitHub sends every download on
+   from `github.com` to its file store, now `release-assets.githubusercontent.com`: each such step is checked, at most
+   five, and may only go to `github.com`, `api.github.com` or a name under `githubusercontent.com`, so that GitHub moving
+   its file store again can't stop updates);
 2. the new version is newer than yours (never an older one);
 3. `SHA256SUMS` carries DadsFam's signature, checked against the key that is built into the browser. Even someone who could
    change the files on this page couldn't make your browser install something else;
@@ -96,6 +100,42 @@ On Linux your system's own installer (`dnf` or `pacman`) then installs it, behin
 small helper checks the signature and the version once more before it does. On Windows the DadsFam installer updates the
 browser for your Windows account only. Nothing about you is sent along. You can switch the daily look off in Settings >
 About DadsFam Browser.
+
+**"The update didn't work: GitHub answered 302"** is what 2.1.0 and 3.0.0 say when they try to update: a fault in those two
+versions (they read GitHub's first answer, not the file's). Nothing was changed. Install 3.0.1 once by hand: your
+bookmarks, passwords, tabs, history and settings stay, and from 3.0.1 on updates come by themselves again. The lines below
+use the update helper that came with your DadsFam Browser, which checks DadsFam's signature and the checksum before
+anything is installed. The last one asks for your password.
+
+**On 2.0 or older?** Those versions have no update helper, so install 3.0.1 as under [Install](#install) above instead;
+it goes in over the version you have.
+
+**Fedora**: paste these lines in a Terminal.
+
+    mkdir -p ~/Downloads/dadsfam-browser-3.0.1 && cd ~/Downloads/dadsfam-browser-3.0.1
+    curl -fLO https://github.com/DadsFam/dadsfam-browser/releases/download/v3.0.1/dadsfam-browser-3.0.1-1.x86_64.rpm
+    curl -fLO https://github.com/DadsFam/dadsfam-browser/releases/download/v3.0.1/SHA256SUMS
+    curl -fLO https://github.com/DadsFam/dadsfam-browser/releases/download/v3.0.1/SHA256SUMS.sig
+    pkexec /usr/libexec/dadsfam-browser/install-update "$PWD/dadsfam-browser-3.0.1-1.x86_64.rpm" "$PWD/SHA256SUMS" "$PWD/SHA256SUMS.sig"
+
+It ends with **DadsFam Browser 3.0.1 is installed.**
+
+**If it ends with "The package manager couldn't install the update."** instead (on Fedora this happens when one of your
+software sources can't be reached just then), type this line in the same Terminal. It checks the files once more, then
+installs the package without asking your software sources (answer **y** when it asks):
+
+    sha256sum -c SHA256SUMS --ignore-missing && sudo dnf install --disablerepo='*' ./dadsfam-browser-3.0.1-1.x86_64.rpm
+
+**CachyOS, Arch, Manjaro, EndeavourOS**: paste these lines in a Terminal.
+
+    mkdir -p ~/Downloads/dadsfam-browser-3.0.1 && cd ~/Downloads/dadsfam-browser-3.0.1
+    curl -fLO https://github.com/DadsFam/dadsfam-browser/releases/download/v3.0.1/dadsfam-browser-3.0.1-1-x86_64.pkg.tar.zst
+    curl -fLO https://github.com/DadsFam/dadsfam-browser/releases/download/v3.0.1/SHA256SUMS
+    curl -fLO https://github.com/DadsFam/dadsfam-browser/releases/download/v3.0.1/SHA256SUMS.sig
+    pkexec /usr/libexec/dadsfam-browser/install-update "$PWD/dadsfam-browser-3.0.1-1-x86_64.pkg.tar.zst" "$PWD/SHA256SUMS" "$PWD/SHA256SUMS.sig"
+
+On Windows, run `DadsFam-Browser-Setup-3.0.1.exe` from the
+[3.0.1 release](https://github.com/DadsFam/dadsfam-browser/releases/tag/v3.0.1).
 
 ## Your privacy and safety
 
@@ -147,8 +187,10 @@ in this repository.
 ### How an engine update works
 
 1. The newest version number comes from Mozilla. An older version is never installed over a newer one.
-2. `SHA512SUMS` has to be signed with Mozilla's release key, whose fingerprint is fixed in the updater. The download has to
-   match that list. Downloads go on where they stopped.
+2. `SHA512SUMS` has to be signed with Mozilla's release key, whose fingerprint is fixed in the updater, by a signing key
+   that Mozilla hasn't withdrawn: the updater carries its own copy of Mozilla's key (`packaging/mozilla-key.asc`), and the
+   key file that comes with a download can add Mozilla's newer signing keys but can't bring back a withdrawn one. The
+   download has to match that list. Downloads go on where they stopped, also after a line that keeps breaking off.
 3. The engine is unpacked into a folder of its own and gets the DadsFam layer.
 4. It's started once, without a window and with an empty profile (on Linux also without internet, as a user that exists only
    for that moment). If our layer is what stops it, it's tried with less of the layer. If the engine itself doesn't start
@@ -156,8 +198,10 @@ in this repository.
 5. The new folder is taken into use in one step: on Linux the link `engine`, on Windows the small file `current`. An open
    browser keeps its own folder until it's closed.
 
-On Linux the service `dadsfam-browser-update` does this as root, in a sandbox (`journalctl -u dadsfam-browser-update`). On
-Windows `DadsFam Browser.exe` does it for the signed-in person (`%LOCALAPPDATA%\DadsFam Browser\update.log`).
+On Linux the service `dadsfam-browser-update` does this as root, in a sandbox (`journalctl -u dadsfam-browser-update`),
+3 minutes after the computer starts and every 4 hours by the clock; a round missed while the computer was off or asleep is
+made up when it's on again. On Windows `DadsFam Browser.exe` does it for the signed-in person
+(`%LOCALAPPDATA%\DadsFam Browser\update.log`).
 
 Every part of the layer looks for what it needs before it uses it, and gives way if something isn't there. `dadsfam.plain`
 (in about:config) or Troubleshoot mode shows the engine's own window. After two crashed starts the layer stays off by itself
@@ -168,17 +212,18 @@ for one start.
 | Test | What it tries |
 |---|---|
 | `tests/test_rail.py ENGINE` | Every button on the rail with a real pointer and a real keyboard, as a person would |
-| `tests/test_release_update.py ENGINE KEY OTHER_KEY` | Updating DadsFam Browser from a pretend GitHub: signatures, changed files, redirects elsewhere, older versions, the password window closed, the Settings card and the menu |
+| `tests/test_release_update.py ENGINE KEY OTHER_KEY` | Updating DadsFam Browser from a stand-in that answers like GitHub (`tests/fake_github.py`: every download a 302 on to a file store, cookies offered, rate limits): signatures, changed files, steps on to other addresses (look-alikes of GitHub's file store too), to `http://` or too many, a new file store of GitHub's, files that aren't there, addresses that ran out, rate limits, a daily look that fails after an update was found, older versions, the password window closed, the Settings card and the menu |
 | `tests/test_install_update.sh PACKAGES KEY OTHER_KEY` | The update helper that runs behind the password window, as root: links, pipes, other keys, a changed list or package, a renamed or older version. Only a newer package that DadsFam signed goes in |
-| `tests/test_update_e2e.py RELEASE STANDIN` | A whole update on a freshly installed Fedora or Arch: the Update now button, the helper, the package manager, the new engine folder, the restart |
+| `tests/test_update_e2e.py RELEASE STANDIN` | A whole update on a freshly installed Fedora or Arch, from the GitHub stand-in: the Update now button, the 302, the helper, the package manager, the new engine folder, the restart |
 | `tests/audit_words.py ENGINE` | Reads every built-in page, Settings page, menu, panel and window, and lists any of the engine maker's names that isn't a plain fact |
 | `tests/test_engine_tool.py ENGINE ARCHIVE BRAND` | Archives that want to write outside their folder, thousands of damaged files, under the memory checker |
-| `tests/test_signature.py RELEASES [EXE]` | The Windows signature check against keys made with gpg: changed, foreign, expired, withdrawn, damaged |
-| `tests/test_updater.py RELEASES LAYER TOOL` | The Linux engine updater with its own little Mozilla server: bad signatures, broken downloads, no internet, a full disk, engines or layers that don't work |
-| `tests/test_updater_windows.py RELEASES STAGE` | The same for Windows, in Wine |
+| `tests/test_signature.py RELEASES [EXE]` | The Windows signature check against keys made with gpg: changed, foreign, expired, withdrawn, damaged, more than one signature (a withdrawn signing key's next to somebody else's good one is refused); with `DFB_WITHDRAWN` (Mozilla's files of Firefox 153.0), a signing key Mozilla has withdrawn stays withdrawn |
+| `tests/test_updater.py RELEASES LAYER TOOL` | The Linux engine updater with its own little Mozilla server: bad signatures, a signing key Mozilla withdrew (`DFB_WITHDRAWN`), also next to somebody else's good signature, in either order, and the signature check itself with keys made there (one and the same signature has to be good and Mozilla's), broken downloads, a line that keeps breaking off, a busy server, one that won't go on, a slow line, downloads sent on (followed up to five steps, never to `http://`), errors, no internet, a certificate that can't be checked, a full disk, engines or layers that don't work |
+| `tests/test_updater_windows.py RELEASES STAGE` | The same for Windows, in Wine, and a wrong clock (with libfaketime) |
 | `tests/test_launcher.py ENGINE LAYER` | The Linux launcher with a real engine: links into an open browser, an update while it's open, restarting with the same tabs, crashes, `dadsfam.plain` |
 | `tests/test_launcher_windows.py RELEASES STAGE` | The Windows launcher in Wine: the first start, restarting into a newer engine with the same tabs, addresses from other programs |
 | `tests/test_start_page.py ENGINE` | The start page and the welcome page: adding, moving and removing sites, searching, light and dark, and that no other page can ask our helper for anything |
+| `tests/test_start_check.py ENGINE [CHECK]` | The start check every new engine passes before anybody gets it (`linux/check-engine`), on copies of a real engine: only something missing from the window fails it; a layer that complains once still passes, and the complaint is shown |
 | `tests/test_shield.py ENGINE` | The live Shield on a test site of its own with known advert, tracker, fingerprinter, cryptominer, social, DNS-blocked and scam addresses: exact counts and list, the badge, the panel, the switch for one site, private windows, the start page and report, and that the numbers survive a restart |
 
 `RELEASES` holds Mozilla's untouched files in a folder for each of two versions. `tests/marionette.py` and `tests/screen.sh`
